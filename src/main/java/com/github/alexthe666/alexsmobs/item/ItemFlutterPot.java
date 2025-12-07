@@ -3,7 +3,9 @@ package com.github.alexthe666.alexsmobs.item;
 import com.github.alexthe666.alexsmobs.entity.AMEntityRegistry;
 import com.github.alexthe666.alexsmobs.entity.EntityFlutter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,9 +51,12 @@ public class ItemFlutterPot extends Item implements DispensibleContainerItem {
     private boolean placeFish(ServerLevel worldIn, ItemStack stack, BlockPos pos) {
         Entity entity = AMEntityRegistry.FLUTTER.get().spawn(worldIn, stack, (Player)null, pos, MobSpawnType.BUCKET, true, false);
         if (entity != null && entity instanceof EntityFlutter) {
-            CompoundTag compoundnbt = stack.getOrCreateTag();
-            if(compoundnbt.contains("FlutterData")){
-                ((EntityFlutter)entity).readAdditionalSaveData(compoundnbt.getCompound("FlutterData"));
+            CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+            if(customData != null){
+                CompoundTag compoundnbt = customData.copyTag();
+                if(compoundnbt.contains("FlutterData")){
+                    ((EntityFlutter)entity).readAdditionalSaveData(compoundnbt.getCompound("FlutterData"));
+                }
             }
             return true;
         }

@@ -10,6 +10,7 @@ import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import com.github.alexthe666.alexsmobs.misc.AMTagRegistry;
 import com.google.common.base.Predicates;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -78,9 +80,9 @@ public class EntitySunbird extends Animal implements FlyingAnimal {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(SCORCHING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SCORCHING, false);
     }
 
     public static AttributeSupplier.Builder bakeAttributes() {
@@ -93,6 +95,11 @@ public class EntitySunbird extends Animal implements FlyingAnimal {
 
     public boolean checkSpawnRules(LevelAccessor worldIn, MobSpawnType spawnReasonIn) {
         return AMEntityRegistry.rollSpawn(AMConfig.sunbirdSpawnRolls, this.getRandom(), spawnReasonIn);
+    }
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return false;
     }
 
     protected SoundEvent getAmbientSound() {
@@ -134,10 +141,10 @@ public class EntitySunbird extends Animal implements FlyingAnimal {
             if (source.getEntity() != null) {
                 if (source.getEntity() instanceof LivingEntity) {
                     LivingEntity hurter = (LivingEntity) source.getEntity();
-                    if (hurter.hasEffect(AMEffectRegistry.SUNBIRD_BLESSING.get())) {
-                        hurter.removeEffect(AMEffectRegistry.SUNBIRD_BLESSING.get());
+                    if (hurter.hasEffect(Holder.direct(AMEffectRegistry.SUNBIRD_BLESSING.get()))) {
+                        hurter.removeEffect(Holder.direct(AMEffectRegistry.SUNBIRD_BLESSING.get()));
                     }
-                    hurter.addEffect(new MobEffectInstance(AMEffectRegistry.SUNBIRD_CURSE.get(), 600, 0));
+                    hurter.addEffect(new MobEffectInstance(Holder.direct(AMEffectRegistry.SUNBIRD_CURSE.get()), 600, 0));
                 }
             }
             return prev;
@@ -199,8 +206,8 @@ public class EntitySunbird extends Animal implements FlyingAnimal {
                 }
                 List<Player> playerList = this.level().getEntitiesOfClass(Player.class, this.getScorchArea(), Predicates.alwaysTrue());
                 for (Player e : playerList) {
-                    if (!e.hasEffect(AMEffectRegistry.SUNBIRD_BLESSING.get()) && !e.hasEffect(AMEffectRegistry.SUNBIRD_CURSE.get())) {
-                        e.addEffect(new MobEffectInstance(AMEffectRegistry.SUNBIRD_BLESSING.get(), 600, 0));
+                    if (!e.hasEffect(Holder.direct(AMEffectRegistry.SUNBIRD_BLESSING.get())) && !e.hasEffect(Holder.direct(AMEffectRegistry.SUNBIRD_CURSE.get()))) {
+                        e.addEffect(new MobEffectInstance(Holder.direct(AMEffectRegistry.SUNBIRD_BLESSING.get()), 600, 0));
                     }
                 }
             }
@@ -246,9 +253,9 @@ public class EntitySunbird extends Animal implements FlyingAnimal {
                 this.setScorching(false);
             }else if(fullScorchTime % 5 == 0){
                 for (Entity e : getScorchingMobs()) {
-                    e.setSecondsOnFire(4);
+                    e.igniteForSeconds(4);
                     if (e instanceof Phantom) {
-                        ((Phantom) e).addEffect(new MobEffectInstance(AMEffectRegistry.SUNBIRD_CURSE.get(), 200, 0));
+                        ((Phantom) e).addEffect(new MobEffectInstance(Holder.direct(AMEffectRegistry.SUNBIRD_CURSE.get()), 200, 0));
                     }
                 }
             }

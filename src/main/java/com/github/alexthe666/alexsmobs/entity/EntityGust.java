@@ -17,10 +17,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+
 
 import java.util.List;
 
@@ -39,9 +39,6 @@ public class EntityGust extends Entity {
         this(AMEntityRegistry.GUST.get(), worldIn);
     }
 
-    public EntityGust(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.GUST.get(), world);
-    }
 
     public void push(Entity entityIn) {
 
@@ -59,10 +56,7 @@ public class EntityGust extends Entity {
         return Mth.lerp(0.2F, p_234614_0_, p_234614_1_);
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Note: getAddEntityPacket is no longer needed in 1.21 - entities are registered properly by default
 
     public void tick() {
         super.tick();
@@ -153,11 +147,13 @@ public class EntityGust extends Entity {
 
     }
 
-    protected void defineSynchedData() {
-        this.entityData.define(VERTICAL, false);
-        this.entityData.define(X_DIR, 0f);
-        this.entityData.define(Y_DIR, 0F);
-        this.entityData.define(Z_DIR, 0F);
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        // EntityGust extends Entity directly, not LivingEntity - no super call needed
+        builder.define(VERTICAL, false);
+        builder.define(X_DIR, 0f);
+        builder.define(Y_DIR, 0F);
+        builder.define(Z_DIR, 0F);
     }
 
     protected void addAdditionalSaveData(CompoundTag compound) {

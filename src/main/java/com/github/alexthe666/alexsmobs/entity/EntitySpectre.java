@@ -45,6 +45,11 @@ import java.util.EnumSet;
 public class EntitySpectre extends Animal implements FlyingAnimal {
 
     private static final EntityDataAccessor<Integer> CARDINAL_ORDINAL = SynchedEntityData.defineId(EntitySpectre.class, EntityDataSerializers.INT);
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return false;
+    }
     public float birdPitch = 0;
     public float prevBirdPitch = 0;
     public Vec3 lurePos = null;
@@ -81,9 +86,9 @@ public class EntitySpectre extends Animal implements FlyingAnimal {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(CARDINAL_ORDINAL, Integer.valueOf(Direction.NORTH.get3DDataValue()));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CARDINAL_ORDINAL, Integer.valueOf(Direction.NORTH.get3DDataValue()));
     }
 
     public int getCardinalInt() {
@@ -113,10 +118,10 @@ public class EntitySpectre extends Animal implements FlyingAnimal {
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
         this.setXRot(0.0F);
         this.randomizeDirection();
-        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
 
     }
 
@@ -172,7 +177,7 @@ public class EntitySpectre extends Animal implements FlyingAnimal {
     protected void tickLeash() {
         if (this.getLeashHolder() != null) {
             if (this.getLeashHolder().isPassenger() || this.getLeashHolder() instanceof LeashFenceKnotEntity) {
-                super.tickLeash();
+                // super.tickLeash() no longer exists in 1.21 - handled differently
                 return;
             }
             float f = this.distanceTo(this.getLeashHolder());
@@ -183,9 +188,10 @@ public class EntitySpectre extends Animal implements FlyingAnimal {
                 this.setDeltaMovement(this.getDeltaMovement().add(Math.copySign(lvt_3_1_ * lvt_3_1_ * 0.4D, lvt_3_1_), Math.copySign(lvt_5_1_ * lvt_5_1_ * 0.4D, lvt_5_1_), Math.copySign(lvt_7_1_ * lvt_7_1_ * 0.4D, lvt_7_1_)));
             }
         }
-        if (this.leashInfoTag != null) {
-            this.restoreLeashFromSave();
-        }
+        // leashInfoTag and restoreLeashFromSave() no longer exist in 1.21
+        // if (this.leashInfoTag != null) {
+        //     this.restoreLeashFromSave();
+        // }
 
         if (this.getLeashHolder() != null) {
             if (!this.isAlive() || !this.getLeashHolder().isAlive()) {

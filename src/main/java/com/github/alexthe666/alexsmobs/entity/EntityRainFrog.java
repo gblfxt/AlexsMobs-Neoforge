@@ -159,14 +159,14 @@ public class EntityRainFrog extends Animal implements ITargetsDroppedItems,IDanc
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(STANCE_TIME, 0);
-        this.entityData.define(ATTACK_TIME, 0);
-        this.entityData.define(DANCE_TIME, 0);
-        this.entityData.define(BURROWED, false);
-        this.entityData.define(DISTURBED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, 0);
+        builder.define(STANCE_TIME, 0);
+        builder.define(ATTACK_TIME, 0);
+        builder.define(DANCE_TIME, 0);
+        builder.define(BURROWED, false);
+        builder.define(DISTURBED, false);
     }
 
     public void tick() {
@@ -273,9 +273,9 @@ public class EntityRainFrog extends Animal implements ITargetsDroppedItems,IDanc
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn, @javax.annotation.Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.setVariant(random.nextInt(3));
-        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
     }
 
     public void readAdditionalSaveData(CompoundTag compound) {
@@ -299,7 +299,7 @@ public class EntityRainFrog extends Animal implements ITargetsDroppedItems,IDanc
         if (item instanceof ShovelItem && (this.isBurrowed() || !this.isDisturbed()) && !this.level().isClientSide) {
             this.ambientSoundTime = 1000;
             if (!player.isCreative()) {
-                itemstack.hurt(1, this.getRandom(), player instanceof ServerPlayer ? (ServerPlayer) player : null);
+                itemstack.hurtAndBreak(1, player, this.getEquipmentSlotForItem(itemstack));
             }
             this.setStanceTime(20 + random.nextInt(30));
             this.setBurrowed(false);
@@ -368,7 +368,8 @@ public class EntityRainFrog extends Animal implements ITargetsDroppedItems,IDanc
     }
 
     public void setRecordPlayingNearby(BlockPos pos, boolean isPartying) {
-        AlexsMobs.sendMSGToServer(new MessageStartDancing(this.getId(), isPartying, pos));
+        // TODO: Convert MessageStartDancing to CustomPacketPayload for 1.21
+        // PacketDistributor.sendToServer(new MessageStartDancing(this.getId(), isPartying, pos));
         if (isPartying) {
             this.setJukeboxPos(pos);
         } else {

@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.LlamaSpit;
 
 public class RenderMosquitoSpit extends EntityRenderer<EntityMosquitoSpit> {
-    private static final ResourceLocation SPIT_TEXTURE = new ResourceLocation("alexsmobs:textures/entity/mosquito_spit.png");
+    private static final ResourceLocation SPIT_TEXTURE = ResourceLocation.parse("alexsmobs:textures/entity/mosquito_spit.png");
     private final LlamaSpitModel<LlamaSpit> model;
 
     public RenderMosquitoSpit(EntityRendererProvider.Context renderManagerIn) {

@@ -30,6 +30,7 @@ import com.github.alexthe666.citadel.client.event.EventPosePlayerHand;
 import com.google.common.base.MoreObjects;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.math.Axis;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
@@ -59,20 +60,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.*;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientEvents {
 
-    private static final ResourceLocation ROCKY_CHESTPLATE_TEXTURE = new ResourceLocation("alexsmobs:textures/armor/rocky_chestplate.png");
+    private static final ResourceLocation ROCKY_CHESTPLATE_TEXTURE = ResourceLocation.parse("alexsmobs:textures/armor/rocky_chestplate.png");
     private static final ModelRockyChestplateRolling ROCKY_CHESTPLATE_MODEL = new ModelRockyChestplateRolling();
 
     private boolean previousLavaVision = false;
@@ -184,7 +185,7 @@ public class ClientEvents {
             ROCKY_CHESTPLATE_MODEL.setupAnim(event.getEntity(), limbSwing, limbSwingAmount, event.getEntity().tickCount + event.getPartialTick(), 0, 0);
             ROCKY_CHESTPLATE_MODEL.renderToBuffer(event.getPoseStack(), vertexconsumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             event.getPoseStack().popPose();
-            MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Post(event.getEntity(), event.getRenderer(), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight()));
+            NeoForge.EVENT_BUS.post(new RenderLivingEvent.Post(event.getEntity(), event.getRenderer(), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight()));
             return;
         }
         if (event.getEntity() instanceof WanderingTrader && event.getEntity().getType() == EntityType.WANDERING_TRADER) {
@@ -374,7 +375,7 @@ public class ClientEvents {
                 previousLavaVision = Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION.get());
                 if (AMConfig.clingingFlipEffect) {
                     if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.CLINGING.get()) && Minecraft.getInstance().player.getEyeHeight() < Minecraft.getInstance().player.getBbHeight() * 0.45F) {
-                        Minecraft.getInstance().gameRenderer.loadEffect(new ResourceLocation("shaders/post/flip.json"));
+                        Minecraft.getInstance().gameRenderer.loadEffect(ResourceLocation.parse("shaders/post/flip.json"));
                     } else if (Minecraft.getInstance().gameRenderer.currentEffect() != null && Minecraft.getInstance().gameRenderer.currentEffect().getName().equals("minecraft:shaders/post/flip.json")) {
                         Minecraft.getInstance().gameRenderer.shutdownEffect();
                     }
@@ -423,10 +424,8 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    public void clientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.START) {
-            AMItemstackRenderer.incrementTick();
-        }
+    public void clientTick(ClientTickEvent.Pre event) {
+        AMItemstackRenderer.incrementTick();
     }
 
     @SubscribeEvent
@@ -441,19 +440,19 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    public void onPostGameOverlay(RenderGuiOverlayEvent.Post event) {
+    public void onPostGameOverlay(RenderGuiLayerEvent.Post event) {
             if(renderStaticScreenFor > 0){
                 if (Minecraft.getInstance().player.isAlive() && lastStaticTick != Minecraft.getInstance().level.getGameTime()) {
                     renderStaticScreenFor--;
                 }
                 float staticLevel = (renderStaticScreenFor / 60F);
-                if (event.getOverlay().id().equals(VanillaGuiOverlay.HELMET.id())) {
-                    float screenWidth = event.getWindow().getScreenWidth();
-                    float screenHeight = event.getWindow().getScreenHeight();
+                if (event.getName().equals(VanillaGuiLayers.HELMET)) {
+                    float screenWidth = event.getGuiGraphics().guiWidth();
+                    float screenHeight = event.getGuiGraphics().guiHeight();
                     RenderSystem.disableDepthTest();
                     RenderSystem.depthMask(false);
 
-                    float ageInTicks = Minecraft.getInstance().level.getGameTime() + event.getPartialTick();
+                    float ageInTicks = Minecraft.getInstance().level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(true);
                     float staticIndexX = (float) Math.sin(ageInTicks * 0.2F) * 2;
                     float staticIndexY = (float) Math.cos(ageInTicks * 0.2F + 3F) * 2;
                     RenderSystem.defaultBlendFunc();
@@ -461,17 +460,16 @@ public class ClientEvents {
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, staticLevel);
                     RenderSystem.setShaderTexture(0, AMRenderTypes.STATIC_TEXTURE);
                     Tesselator tesselator = Tesselator.getInstance();
-                    BufferBuilder bufferbuilder = tesselator.getBuilder();
-                    bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                    BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
                     float minU = 10 * staticIndexX * 0.125F;
                     float maxU = 10 * (0.5F + staticIndexX * 0.125F);
                     float minV = 10 * staticIndexY * 0.125F;
                     float maxV = 10 * (0.125F + staticIndexY * 0.125F);
-                    bufferbuilder.vertex(0.0D, screenHeight, -190.0D).uv(minU, maxV).endVertex();
-                    bufferbuilder.vertex(screenWidth, screenHeight, -190.0D).uv(maxU, maxV).endVertex();
-                    bufferbuilder.vertex(screenWidth, 0.0D, -190.0D).uv(maxU, minV).endVertex();
-                    bufferbuilder.vertex(0.0D, 0.0D, -190.0D).uv(minU, minV).endVertex();
-                    tesselator.end();
+                    bufferbuilder.addVertex(0.0F, screenHeight, -190.0F).setUv(minU, maxV);
+                    bufferbuilder.addVertex(screenWidth, screenHeight, -190.0F).setUv(maxU, maxV);
+                    bufferbuilder.addVertex(screenWidth, 0.0F, -190.0F).setUv(maxU, minV);
+                    bufferbuilder.addVertex(0.0F, 0.0F, -190.0F).setUv(minU, minV);
+                    BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
                     RenderSystem.depthMask(true);
                     RenderSystem.enableDepthTest();
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

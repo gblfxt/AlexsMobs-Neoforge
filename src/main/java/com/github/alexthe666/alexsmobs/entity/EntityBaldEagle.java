@@ -28,6 +28,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -54,7 +55,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -253,15 +254,15 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(FLYING, false);
-        this.entityData.define(HAS_CAP, false);
-        this.entityData.define(TACKLING, false);
-        this.entityData.define(LAUNCHED, false);
-        this.entityData.define(ATTACK_TICK, 0);
-        this.entityData.define(COMMAND, 0);
-        this.entityData.define(SITTING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FLYING, false);
+        builder.define(HAS_CAP, false);
+        builder.define(TACKLING, false);
+        builder.define(LAUNCHED, false);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(COMMAND, 0);
+        builder.define(SITTING, false);
     }
 
     public boolean isSitting() {
@@ -373,15 +374,15 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
                         itemstack.shrink(1);
                     }
                     this.gameEvent(GameEvent.ENTITY_INTERACT);
-                    this.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, this.getSoundVolume(), this.getVoicePitch());
+                    this.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), this.getSoundVolume(), this.getVoicePitch());
                     return InteractionResult.SUCCESS;
                 }
-            } else if (itemstack.is(Tags.Items.SHEARS) && this.hasCap()) {
+            } else if (itemstack.is(Tags.Items.TOOLS_SHEAR) && this.hasCap()) {
                 this.gameEvent(GameEvent.ENTITY_INTERACT);
                 this.playSound(SoundEvents.SHEEP_SHEAR, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
                 if (!this.level().isClientSide) {
                     if (player instanceof ServerPlayer) {
-                        itemstack.hurt(1, random, (ServerPlayer) player);
+                        itemstack.hurtAndBreak(1, (ServerPlayer) player, EquipmentSlot.MAINHAND);
                     }
                 }
                 this.spawnAtLocation(AMItemRegistry.FALCONRY_HOOD.get());
@@ -393,7 +394,7 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
                 this.ejectPassengers();
                 this.startRiding(player, true);
                 if (!this.level().isClientSide) {
-                    AlexsMobs.sendMSGToAll(new MessageMosquitoMountPlayer(this.getId(), player.getId()));
+                    // PacketDistributor.sendToAllPlayers(new MessageMosquitoMountPlayer(this.getId(), player.getId()));
                 }
                 return InteractionResult.SUCCESS;
             } else {
@@ -707,6 +708,7 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
         return !level().getFluidState(position).isEmpty() || position.getY() <= -64;
     }
 
+    @Override
     public void positionRider(Entity passenger, Entity.MoveFunction moveFunc) {
         if (this.hasPassenger(passenger)) {
             final float radius = 0.3F;
@@ -744,7 +746,8 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
                 return true;
             }
         }
-        return !this.isAlive() || this.isInsidePortal || launchTime > 12000 || this.portalTime > 0 || this.isRemoved();
+        // Note: isInsidePortal and portalTime removed in 1.21
+        return !this.isAlive() || launchTime > 12000 || this.isRemoved();
     }
 
     public void remove(RemovalReason reason) {
@@ -876,7 +879,7 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
             this.setFlying(true);
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.1F);
             if (this.level().isClientSide) {
-                AlexsMobs.sendMSGToServer(new MessageMosquitoDismount(this.getId(), player.getId()));
+                // PacketDistributor.sendToServer(new MessageMosquitoDismount(this.getId(), player.getId()));
             }
             AlexsMobs.PROXY.setRenderViewEntity(this);
         } else {
@@ -1214,7 +1217,7 @@ public class EntityBaldEagle extends TamableAnimal implements IFollower, IFalcon
                     if (this.eagle.getRidingFalcons(owner) <= 0) {
                         this.eagle.startRiding(owner);
                         if (!eagle.level().isClientSide) {
-                            AlexsMobs.sendMSGToAll(new MessageMosquitoMountPlayer(eagle.getId(), owner.getId()));
+                            // PacketDistributor.sendToAllPlayers(new MessageMosquitoMountPlayer(eagle.getId(), owner.getId()));
                         }
                     } else {
                         this.eagle.setCommand(2);

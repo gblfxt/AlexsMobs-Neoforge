@@ -3,16 +3,18 @@ package com.github.alexthe666.alexsmobs.message;
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.effect.AMEffectRegistry;
 import com.github.alexthe666.alexsmobs.entity.EntityTarantulaHawk;
+import net.minecraft.core.Holder;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+
 
 public class MessageTarantulaHawkSting {
 
@@ -40,11 +42,11 @@ public class MessageTarantulaHawkSting {
         public Handler() {
         }
 
-        public static void handle(MessageTarantulaHawkSting message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
+        public static void handle(MessageTarantulaHawkSting message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 
@@ -52,8 +54,9 @@ public class MessageTarantulaHawkSting {
                     if (player.level() != null) {
                         Entity entity = player.level().getEntity(message.hawk);
                         Entity spider = player.level().getEntity(message.spider);
-                        if (entity instanceof EntityTarantulaHawk && spider instanceof LivingEntity && ((LivingEntity) spider).getMobType() == MobType.ARTHROPOD) {
-                            ((LivingEntity) spider).addEffect(new MobEffectInstance(AMEffectRegistry.DEBILITATING_STING.get(), EntityTarantulaHawk.STING_DURATION));
+                        if (entity instanceof EntityTarantulaHawk && spider instanceof LivingEntity && spider.getType().is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) {
+                            MobEffect effect = AMEffectRegistry.DEBILITATING_STING.get();
+                            ((LivingEntity) spider).addEffect(new MobEffectInstance(Holder.direct(effect), EntityTarantulaHawk.STING_DURATION));
                         }
                     }
                 }

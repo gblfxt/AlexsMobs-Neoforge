@@ -11,10 +11,10 @@ import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+
 
 public class EntityEmuEgg extends ThrowableItemProjectile {
 
@@ -30,14 +30,12 @@ public class EntityEmuEgg extends ThrowableItemProjectile {
         super(AMEntityRegistry.EMU_EGG.get(), x, y, z, worldIn);
     }
 
-    public EntityEmuEgg(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.EMU_EGG.get(), world);
-    }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Note: getAddEntityPacket is no longer needed in 1.21 - entities are registered properly by default
+    // @Override
+    // public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    //     return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    // }
 
     @OnlyIn(Dist.CLIENT)
     public void handleEntityEvent(byte id) {

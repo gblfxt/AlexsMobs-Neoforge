@@ -5,8 +5,7 @@ import com.github.alexthe666.alexsmobs.message.MessageHurtMultipart;
 import com.github.alexthe666.alexsmobs.message.MessageInteractMultipart;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -16,7 +15,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.entity.PartEntity;
+import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -48,7 +47,8 @@ public class EntityCachalotPart extends PartEntity<EntityCachalotWhale> {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if(this.level().isClientSide && this.getParent() != null){
-            AlexsMobs.sendMSGToServer(new MessageInteractMultipart(this.getParent().getId(), hand == InteractionHand.OFF_HAND));
+            // TODO: Convert MessageInteractMultipart to CustomPacketPayload for 1.21
+            // PacketDistributor.sendToServer(new MessageInteractMultipart(this.getParent().getId(), hand == InteractionHand.OFF_HAND));
         }
         return this.getParent() == null ? InteractionResult.PASS : this.getParent().mobInteract(player, hand);
     }
@@ -72,7 +72,8 @@ public class EntityCachalotPart extends PartEntity<EntityCachalotWhale> {
         if(this.level().isClientSide && this.getParent() != null && !this.getParent().isInvulnerableTo(source)){
             ResourceLocation key = this.level().registryAccess().registry(Registries.DAMAGE_TYPE).get().getKey(source.type());
             if(key != null){
-                AlexsMobs.sendMSGToServer(new MessageHurtMultipart(this.getId(), this.getParent().getId(), amount, key.toString()));
+                // TODO: Convert MessageHurtMultipart to CustomPacketPayload for 1.21
+                // PacketDistributor.sendToServer(new MessageHurtMultipart(this.getId(), this.getParent().getId(), amount, key.toString()));
             }
         }
         return !this.isInvulnerableTo(source) && this.getParent().attackEntityPartFrom(this, source, amount);
@@ -82,16 +83,12 @@ public class EntityCachalotPart extends PartEntity<EntityCachalotWhale> {
         return this == entityIn || this.getParent() == entityIn;
     }
 
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        throw new UnsupportedOperationException();
-    }
-
-    public EntityDimensions getDimensions(Pose poseIn) {
+    protected EntityDimensions getDefaultDimensions(Pose poseIn) {
         return this.size == null ? EntityDimensions.scalable(0, 0) : this.size.scale(scale);
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
 
     }
 

@@ -2,6 +2,7 @@ package com.github.alexthe666.alexsmobs.block;
 
 import com.github.alexthe666.alexsmobs.tileentity.AMTileEntityRegistry;
 import com.github.alexthe666.alexsmobs.tileentity.TileEntityEndPirateDoor;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +34,8 @@ import java.util.Collections;
 import java.util.List;
 
 public class BlockEndPirateDoor extends BaseEntityBlock {
+
+    public static final MapCodec<BlockEndPirateDoor> CODEC = simpleCodec(p -> new BlockEndPirateDoor());
 
     public static final DirectionProperty HORIZONTAL_FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
@@ -222,5 +225,10 @@ public class BlockEndPirateDoor extends BaseEntityBlock {
 
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         return state.getValue(SEGMENT) == 0? super.getDrops(state, builder) : Collections.emptyList();
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 }

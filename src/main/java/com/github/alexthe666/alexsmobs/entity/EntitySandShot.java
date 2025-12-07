@@ -24,10 +24,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -62,9 +62,6 @@ public class EntitySandShot extends Entity {
         this.setDeltaMovement(p_i47274_8_, p_i47274_10_, p_i47274_12_);
     }
 
-    public EntitySandShot(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.SAND_SHOT.get(), world);
-    }
 
     protected static float lerpRotation(float p_234614_0_, float p_234614_1_) {
         while (p_234614_1_ - p_234614_0_ < -180.0F) {
@@ -86,10 +83,11 @@ public class EntitySandShot extends Entity {
         this.entityData.set(VARIANT, Integer.valueOf(variant));
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Note: getAddEntityPacket is no longer needed in 1.21 - entities are registered properly by default
+    // @Override
+    // public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    //     return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    // }
 
     public void tick() {
         if (!this.leftOwner) {
@@ -143,8 +141,8 @@ public class EntitySandShot extends Entity {
         }
     }
 
-    protected void defineSynchedData() {
-        this.entityData.define(VARIANT, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(VARIANT, 0);
     }
 
     public void setShooter(@Nullable Entity entityIn) {

@@ -2,9 +2,6 @@ package com.github.alexthe666.alexsmobs.item;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
-import net.minecraft.world.item.enchantment.Enchantments;
 
 public class ItemPigshoes extends Item {
 
@@ -20,7 +17,6 @@ public class ItemPigshoes extends Item {
         return true;
     }
 
-    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-        return enchantment.category == EnchantmentCategory.ARMOR_FEET && !enchantment.isCurse() && enchantment != Enchantments.UNBREAKING && enchantment != Enchantments.MENDING;
-    }
+    // Note: In 1.21, enchantment compatibility is handled via enchantment tags in data packs
+    // The canApplyAtEnchantingTable method was removed along with EnchantmentCategory
 }

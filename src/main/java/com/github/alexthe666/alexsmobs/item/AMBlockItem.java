@@ -17,13 +17,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class AMBlockItem extends BlockItem implements CustomTabBehavior {
 
-    private final RegistryObject<Block> blockSupplier;
+    private final DeferredHolder<Block, Block> blockSupplier;
 
-    public AMBlockItem(RegistryObject<Block> blockSupplier, Item.Properties props) {
+    public AMBlockItem(DeferredHolder<Block, Block> blockSupplier, Item.Properties props) {
         super((Block)null, props);
         this.blockSupplier = blockSupplier;
     }

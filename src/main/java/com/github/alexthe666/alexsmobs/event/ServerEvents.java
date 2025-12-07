@@ -74,30 +74,32 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.client.event.ComputeFovModifierEvent;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityEvent;
-import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.village.VillagerTradesEvent;
-import net.minecraftforge.event.village.WandererTradesEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.village.VillagerTradesEvent;
+import net.neoforged.neoforge.event.village.WandererTradesEvent;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.antlr.v4.runtime.misc.Triple;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
-@Mod.EventBusSubscriber(modid = AlexsMobs.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ServerEvents {
 
     public static final UUID ALEX_UUID = UUID.fromString("71363abe-fd03-49c9-940d-aae8b8209b7c");
@@ -110,8 +112,8 @@ public class ServerEvents {
     public static final ObjectList<Triple<ServerPlayer, ServerLevel, BlockPos>> teleportPlayers = new ObjectArrayList<>();
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.LevelTickEvent tick) {
-        if (!tick.level.isClientSide && tick.level instanceof ServerLevel serverWorld) {
+    public void onServerTick(LevelTickEvent.Post tick) {
+        if (!tick.getLevel().isClientSide && tick.getLevel() instanceof ServerLevel serverWorld) {
             BEACHED_CACHALOT_WHALE_SPAWNER_MAP.computeIfAbsent(serverWorld,
                 k -> new BeachedCachalotWhaleSpawner(serverWorld));
             BeachedCachalotWhaleSpawner spawner = BEACHED_CACHALOT_WHALE_SPAWNER_MAP.get(serverWorld);
@@ -133,7 +135,7 @@ public class ServerEvents {
                 teleportPlayers.clear();
             }
         }
-        AMWorldData data = AMWorldData.get(tick.level);
+        AMWorldData data = AMWorldData.get(tick.getLevel());
         if (data != null) {
             data.tickPupfish();
         }
@@ -151,7 +153,7 @@ public class ServerEvents {
         final float f5 = Mth.sin(f1);
         final float f6 = f3 * f4;
         final float f7 = f2 * f4;
-        final double d0 = player.getAttribute(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get()).getValue();
+        final double d0 = player.getAttribute(NeoForgeMod.BLOCK_REACH.value()).getValue();
         Vec3 vector3d1 = vector3d.add(f6 * d0, f5 * d0, f7 * d0);
         return worldIn.clip(new ClipContext(vector3d, vector3d1, ClipContext.Block.OUTLINE, fluidMode, player));
     }
@@ -282,9 +284,9 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public void onEntityDespawnAttempt(MobSpawnEvent.AllowDespawn event) {
+    public void onEntityDespawnAttempt(MobDespawnEvent event) {
         if (event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING.get()) && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING.get()) != null && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING.get()).getAmplifier() > 0) {
-            event.setResult(Event.Result.DENY);
+            event.setResult(MobDespawnEvent.Result.DENY);
         }
     }
 
@@ -324,6 +326,14 @@ public class ServerEvents {
         }
     }
 
+    // TODO: LootingLevelEvent was removed in NeoForge 1.21.1 as part of data-driven enchantment changes
+    // The event became inoperable and was dropped. There is currently no official replacement.
+    // Potential solutions:
+    // 1. Wait for NeoForge to implement ComputeEnchantedLootBonusEvent or similar (see https://github.com/neoforged/NeoForge/issues/1112)
+    // 2. Implement via Global Loot Modifiers (GLM) - data-driven approach
+    // 3. Hook into LivingDropsEvent and manually adjust drops (complex, not equivalent)
+    // Original functionality: Snow Leopards had +2 looting level when killing mobs
+    /*
     @SubscribeEvent
     public void onLootLevelEvent(LootingLevelEvent event) {
         DamageSource src = event.getDamageSource();
@@ -334,6 +344,7 @@ public class ServerEvents {
         }
 
     }
+    */
 
     @SubscribeEvent
     public void onUseItem(PlayerInteractEvent.RightClickItem event) {
@@ -485,7 +496,7 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public void onEntityFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
+    public void onEntityFinalizeSpawn(FinalizeSpawnEvent event) {
         final var entity = event.getEntity();
         if (entity instanceof WanderingTrader trader && AMConfig.elephantTraderSpawnChance > 0) {
             Biome biome = event.getLevel().getBiome(entity.blockPosition()).value();
@@ -612,8 +623,9 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public void onLivingUpdateEvent(LivingEvent.LivingTickEvent event) {
-        final var entity = event.getEntity();
+    public void onLivingUpdateEvent(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity)) return;
+        final var entity = (LivingEntity) event.getEntity();
         if (entity instanceof Player player) {
             if (player.getEyeHeight() < player.getBbHeight() * 0.5D) {
                 player.refreshDimensions();
@@ -737,7 +749,7 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public void onLivingAttack(LivingAttackEvent event) {
+    public void onLivingAttack(LivingIncomingDamageEvent event) {
         if (!event.getEntity().getUseItem().isEmpty() && event.getSource() != null && event.getSource().getEntity() != null) {
             if (event.getEntity().getUseItem().getItem() == AMItemRegistry.SHIELD_OF_THE_DEEP.get()) {
                 if (event.getSource().getEntity() instanceof LivingEntity living) {
@@ -752,8 +764,7 @@ public class ServerEvents {
                         flag = true;
                     }
                     if (flag) {
-                        event.getEntity().getUseItem().hurtAndBreak(1, event.getEntity(),
-                            player -> player.broadcastBreakEvent(event.getEntity().getUsedItemHand()));
+                        event.getEntity().getUseItem().hurtAndBreak(1, event.getEntity(), EquipmentSlot.MAINHAND);
                     }
                 }
             }

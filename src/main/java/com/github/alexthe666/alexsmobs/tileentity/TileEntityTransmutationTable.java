@@ -7,8 +7,10 @@ import com.github.alexthe666.alexsmobs.misc.AMAdvancementTriggerRegistry;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import com.github.alexthe666.alexsmobs.misc.TransmutationData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,14 +25,15 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
 public class TileEntityTransmutationTable  extends BlockEntity {
 
-    private static final ResourceLocation COMMON_ITEMS = new ResourceLocation("alexsmobs", "gameplay/transmutation_table_common");
-    private static final ResourceLocation UNCOMMON_ITEMS = new ResourceLocation("alexsmobs", "gameplay/transmutation_table_uncommon");
-    private static final ResourceLocation RARE_ITEMS = new ResourceLocation("alexsmobs", "gameplay/transmutation_table_rare");
+    private static final ResourceKey<LootTable> COMMON_ITEMS = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("alexsmobs", "gameplay/transmutation_table_common"));
+    private static final ResourceKey<LootTable> UNCOMMON_ITEMS = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("alexsmobs", "gameplay/transmutation_table_uncommon"));
+    private static final ResourceKey<LootTable> RARE_ITEMS = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("alexsmobs", "gameplay/transmutation_table_rare"));
     public int ticksExisted;
     private int totalTransmuteCount = 0;
     private final Map<UUID, TransmutationData> playerToData = new HashMap<>();
@@ -47,52 +50,54 @@ public class TileEntityTransmutationTable  extends BlockEntity {
         entity.tick();
     }
 
-    private static ItemStack createFromLootTable(Player player, ResourceLocation loc) {
+    private static ItemStack createFromLootTable(Player player, ResourceKey<LootTable> lootKey) {
         if(player.level().isClientSide){
             return ItemStack.EMPTY;
         }else{
-            LootTable loottable = player.level().getServer().getLootData().getLootTable(loc);
+            LootTable loottable = player.level().getServer().reloadableRegistries().getLootTable(lootKey);
             List<ItemStack> loots = loottable.getRandomItems((new LootParams.Builder((ServerLevel) player.level())).withParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.EMPTY));
             return loots.isEmpty() ? ItemStack.EMPTY : loots.get(0);
         }
     }
 
 
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
         totalTransmuteCount = tag.getInt("TotalCount");
-        ListTag list = new ListTag();
-        for(Map.Entry<UUID, TransmutationData> entry : playerToData.entrySet()){
-            CompoundTag innerTag = new CompoundTag();
-            innerTag.putUUID("UUID", entry.getKey());
-            innerTag.put("TransmutationData", entry.getValue().saveAsNBT());
-            list.add(innerTag);
-        }
-        tag.put("PlayerTransmutationData", list);
-        for(int i = 0; i < 3; i++){
-            if(tag.contains("Possibility" + i)){
-                possiblities[i] = ItemStack.of(tag.getCompound("Possiblity" + i));
-            }
-        }
-
-    }
-
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.putInt("TotalCount", totalTransmuteCount);
         ListTag list = tag.getList("PlayerTransmutationData", 10);
         if(!list.isEmpty()){
             for(int i = 0; i < list.size(); ++i) {
                 CompoundTag compoundtag = list.getCompound(i);
                 UUID uuid = compoundtag.getUUID("UUID");
                 if(uuid != null){
-                    playerToData.put(uuid, TransmutationData.fromNBT(compoundtag.getCompound("TransmutationData")));
+                    playerToData.put(uuid, TransmutationData.fromNBT(compoundtag.getCompound("TransmutationData"), provider));
                 }
             }
         }
         for(int i = 0; i < 3; i++){
+            if(tag.contains("Possibility" + i)){
+                Optional<ItemStack> parsed = ItemStack.parse(provider, tag.getCompound("Possiblity" + i));
+                possiblities[i] = parsed.orElse(ItemStack.EMPTY);
+            }
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        tag.putInt("TotalCount", totalTransmuteCount);
+        ListTag list = new ListTag();
+        for(Map.Entry<UUID, TransmutationData> entry : playerToData.entrySet()){
+            CompoundTag innerTag = new CompoundTag();
+            innerTag.putUUID("UUID", entry.getKey());
+            innerTag.put("TransmutationData", entry.getValue().saveAsNBT(provider));
+            list.add(innerTag);
+        }
+        tag.put("PlayerTransmutationData", list);
+        for(int i = 0; i < 3; i++){
             if(possiblities[i] != null && !possiblities[i].isEmpty()){
-                tag.put("Possiblity" + i, possiblities[i].serializeNBT());
+                tag.put("Possiblity" + i, possiblities[i].save(provider, new CompoundTag()));
             }
         }
     }
@@ -112,14 +117,14 @@ public class TileEntityTransmutationTable  extends BlockEntity {
                 }
             }
         }
-        AlexsMobs.sendMSGToAll(new MessageUpdateTransmutablesToDisplay(player.getId(), possiblities[0], possiblities[1], possiblities[2]));
+        PacketDistributor.sendToAllPlayers(new MessageUpdateTransmutablesToDisplay(player.getId(), possiblities[0], possiblities[1], possiblities[2]));
     }
 
     public void rollPossiblity(Player player, int i){
         if(player == null || player.level().isClientSide || !(player.level() instanceof ServerLevel)){
             return;
         }
-        ResourceLocation loot;
+        ResourceKey<LootTable> loot;
         int safeIndex = Mth.clamp(i, 0, 2);
         switch (safeIndex){
             default:

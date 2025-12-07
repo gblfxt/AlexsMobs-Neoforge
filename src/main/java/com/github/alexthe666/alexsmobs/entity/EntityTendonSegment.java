@@ -23,8 +23,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +52,6 @@ public class EntityTendonSegment  extends Entity {
         super(type, level);
     }
 
-    public EntityTendonSegment(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.TENDON_SEGMENT.get(), world);
-    }
 
     @Override
     public Packet<ClientGamePacketListener> getAddEntityPacket() {

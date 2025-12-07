@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public class LayerCrimsonMosquitoBlood extends RenderLayer<EntityCrimsonMosquito, ModelCrimsonMosquito> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("alexsmobs:textures/entity/crimson_mosquito_blood.png");
-    private static final ResourceLocation TEXTURE_SICK = new ResourceLocation("alexsmobs:textures/entity/crimson_mosquito_blood_blue.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.parse("alexsmobs:textures/entity/crimson_mosquito_blood.png");
+    private static final ResourceLocation TEXTURE_SICK = ResourceLocation.parse("alexsmobs:textures/entity/crimson_mosquito_blood_blue.png");
 
     public LayerCrimsonMosquitoBlood(RenderCrimsonMosquito renderCrimsonMosquito) {
         super(renderCrimsonMosquito);

@@ -27,9 +27,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.entity.PartEntity;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.neoforge.entity.PartEntity;
+
+
 import org.antlr.v4.runtime.misc.Triple;
 
 import javax.annotation.Nullable;
@@ -56,9 +56,6 @@ public class EntityVoidPortal extends Entity {
         super(entityTypeIn, worldIn);
     }
 
-    public EntityVoidPortal(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.VOID_PORTAL.get(), world);
-    }
 
     public EntityVoidPortal(Level world, ItemDimensionalCarver item) {
         this(AMEntityRegistry.VOID_PORTAL.get(), world);
@@ -71,10 +68,6 @@ public class EntityVoidPortal extends Entity {
         }
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
 
     public void tick() {
         super.tick();
@@ -152,7 +145,7 @@ public class EntityVoidPortal extends Entity {
                             }
                         }
                         if(flag){
-                            e.teleportToWithTicket(offsetPos.getX() + 0.5f, offsetPos.getY() + 0.5f, offsetPos.getZ() + 0.5f);
+                            e.teleportTo(offsetPos.getX() + 0.5f, offsetPos.getY() + 0.5f, offsetPos.getZ() + 0.5f);
                             e.setPortalCooldown();
                         }
                     }
@@ -183,7 +176,6 @@ public class EntityVoidPortal extends Entity {
             }
         } else {
             entity.unRide();
-            entity.setLevel(endpointWorld);
             Entity teleportedEntity = entity.getType().create(endpointWorld);
             if (teleportedEntity != null) {
                 teleportedEntity.restoreFrom(entity);
@@ -251,7 +243,7 @@ public class EntityVoidPortal extends Entity {
         EntityVoidPortal portal = AMEntityRegistry.VOID_PORTAL.get().create(world);
         portal.setAttachmentFacing(dir != null ? dir : this.getAttachmentFacing().getOpposite());
         BlockPos safeDestination = this.getDestination();
-        portal.teleportToWithTicket(safeDestination.getX() + 0.5f, safeDestination.getY() + 0.5f, safeDestination.getZ() + 0.5f);
+        portal.teleportTo(safeDestination.getX() + 0.5f, safeDestination.getY() + 0.5f, safeDestination.getZ() + 0.5f);
         portal.link(this);
         portal.exitDimension = this.level().dimension();
         world.addFreshEntity(portal);
@@ -274,12 +266,12 @@ public class EntityVoidPortal extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(ATTACHED_FACE, Direction.DOWN);
-        this.entityData.define(LIFESPAN, 300);
-        this.entityData.define(SHATTERED, false);
-        this.entityData.define(SISTER_UUID, Optional.empty());
-        this.entityData.define(DESTINATION, Optional.empty());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(ATTACHED_FACE, Direction.DOWN);
+        builder.define(LIFESPAN, 300);
+        builder.define(SHATTERED, false);
+        builder.define(SISTER_UUID, Optional.empty());
+        builder.define(DESTINATION, Optional.empty());
     }
 
     @Override

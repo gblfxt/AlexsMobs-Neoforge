@@ -87,12 +87,12 @@ public class EntityMurmurHead extends Monster implements FlyingAnimal {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(BODY_UUID, Optional.empty());
-        this.entityData.define(BODY_ID, -1);
-        this.entityData.define(PULLED_IN, true);
-        this.entityData.define(ANGRY, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BODY_UUID, Optional.empty());
+        builder.define(BODY_ID, -1);
+        builder.define(PULLED_IN, true);
+        builder.define(ANGRY, false);
     }
 
     private void doSpawnPositioning(EntityMurmur parent){
@@ -159,9 +159,6 @@ public class EntityMurmurHead extends Monster implements FlyingAnimal {
         return true;
     }
 
-    public MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     @Nullable
     public UUID getBodyId() {
@@ -197,10 +194,10 @@ public class EntityMurmurHead extends Monster implements FlyingAnimal {
         }
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return dimensions.height * 0.35F;
-    }
+    // 1.21: getStandingEyeHeight is now final, cannot override. Eye height is handled differently.
+    // protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+    //     return dimensions.height() * 0.35F;
+    // }
 
     public void tick(){
         super.tick();
@@ -461,7 +458,9 @@ public class EntityMurmurHead extends Monster implements FlyingAnimal {
                     if(time > 30){
                         if(!EntityMurmurHead.this.isAngry()){
                             EntityMurmurHead.this.playSound(AMSoundRegistry.MURMUR_ANGER.get(), 1.5F * EntityMurmurHead.this.getSoundVolume(), EntityMurmurHead.this.getVoicePitch());
-                            EntityMurmurHead.this.gameEvent(GameEvent.ENTITY_ROAR);
+                            // 1.21: ENTITY_ROAR was replaced with ENTITY_ROAR_ITEM_INTERACT, but that's not quite right either
+                            // Using ENTITY_ACTION as a generic entity activity event
+                            EntityMurmurHead.this.gameEvent(GameEvent.ENTITY_ACTION);
                         }
                         EntityMurmurHead.this.setAngry(true);
                         EntityMurmurHead.this.getNavigation().moveTo(moveTo.x, moveTo.y, moveTo.z, 1.3D);

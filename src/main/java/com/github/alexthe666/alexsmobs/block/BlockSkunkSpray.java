@@ -28,10 +28,13 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
+import com.mojang.serialization.MapCodec;
 
 import java.util.ArrayList;
 
 public class BlockSkunkSpray extends MultifaceBlock implements SimpleWaterloggedBlock {
+
+    public static final MapCodec<BlockSkunkSpray> CODEC = simpleCodec(p -> new BlockSkunkSpray());
 
     public static final IntegerProperty AGE = BlockStateProperties.AGE_3;
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -74,9 +77,8 @@ public class BlockSkunkSpray extends MultifaceBlock implements SimpleWaterlogged
         definition.add(WATERLOGGED, AGE);
     }
 
-    public InteractionResult use(BlockState state, Level worldIn, BlockPos pos, Player player, InteractionHand handIn, BlockHitResult hit) {
-        ItemStack itemStack = player.getItemInHand(handIn);
-        int setContent = -1;
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack itemStack, BlockState state, Level worldIn, BlockPos pos, Player player, InteractionHand handIn, BlockHitResult hit) {
         if(itemStack.is(Items.GLASS_BOTTLE)) {
            Direction dir = hit.getDirection().getOpposite();
            if(hasFace(state, dir)){
@@ -88,10 +90,10 @@ public class BlockSkunkSpray extends MultifaceBlock implements SimpleWaterlogged
                if(!player.isCreative()){
                    itemStack.shrink(1);
                }
-               return InteractionResult.SUCCESS;
+               return net.minecraft.world.ItemInteractionResult.SUCCESS;
            }
         }
-        return super.use(state, worldIn, pos, player, handIn, hit);
+        return super.useItemOn(itemStack, state, worldIn, pos, player, handIn, hit);
     }
 
     public static BlockState removeStinkFace(BlockState state, Direction faceProperty) {
@@ -121,6 +123,11 @@ public class BlockSkunkSpray extends MultifaceBlock implements SimpleWaterlogged
     @Override
     public MultifaceSpreader getSpreader() {
         return null;
+    }
+
+    @Override
+    protected MapCodec<? extends MultifaceBlock> codec() {
+        return CODEC;
     }
 
     public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {

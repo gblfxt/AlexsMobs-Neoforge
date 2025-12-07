@@ -16,10 +16,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -53,14 +53,8 @@ public class EntityMosquitoSpit extends Entity {
         this.setDeltaMovement(p_i47274_8_, p_i47274_10_, p_i47274_12_);
     }
 
-    public EntityMosquitoSpit(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.MOSQUITO_SPIT.get(), world);
-    }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Note: getAddEntityPacket is no longer needed in 1.21 - entities are registered properly by default
 
     public void tick() {
         if (!this.leftOwner) {
@@ -111,7 +105,9 @@ public class EntityMosquitoSpit extends Entity {
         }
     }
 
-    protected void defineSynchedData() {
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        // No synched data needed for this entity
     }
 
     public void setShooter(@Nullable Entity entityIn) {

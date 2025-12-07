@@ -2,14 +2,15 @@ package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityKangaroo;
+import com.github.alexthe666.citadel.server.message.PacketBufferUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+
 
 public class MessageKangarooInventorySync {
 
@@ -27,24 +28,24 @@ public class MessageKangarooInventorySync {
     }
 
     public static MessageKangarooInventorySync read(FriendlyByteBuf buf) {
-        return new MessageKangarooInventorySync(buf.readInt(), buf.readInt(), buf.readItem());
+        return new MessageKangarooInventorySync(buf.readInt(), buf.readInt(), PacketBufferUtils.readItemStack(buf));
     }
 
     public static void write(MessageKangarooInventorySync message, FriendlyByteBuf buf) {
         buf.writeInt(message.kangaroo);
         buf.writeInt(message.slotId);
-        buf.writeItem(message.stack);
+        PacketBufferUtils.writeItemStack(buf, message.stack);
     }
 
     public static class Handler {
         public Handler() {
         }
 
-        public static void handle(MessageKangarooInventorySync message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
+        public static void handle(MessageKangarooInventorySync message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 

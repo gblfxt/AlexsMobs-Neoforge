@@ -11,6 +11,7 @@ import com.google.common.collect.Lists;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -40,8 +41,9 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -50,7 +52,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
@@ -79,22 +81,23 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
 
     protected EntityRhinoceros(EntityType type, Level level) {
         super(type, level);
-        this.setMaxUpStep(1.1F);
+        // setMaxUpStep was removed in 1.21 - use maxUpStep() override instead if needed
+        // this.setMaxUpStep(1.1F);
     }
 
     public static AttributeSupplier.Builder bakeAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 60.0D).add(Attributes.ATTACK_DAMAGE, 8.0D).add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.MOVEMENT_SPEED, 0.25F).add(Attributes.ARMOR, 12.0D).add(Attributes.ARMOR_TOUGHNESS, 4.0D).add(Attributes.KNOCKBACK_RESISTANCE, 0.9D).add(Attributes.ATTACK_KNOCKBACK, 2.0D);
     }
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DATA_TRUSTED_ID_0, Optional.empty());
-        this.entityData.define(DATA_TRUSTED_ID_1, Optional.empty());
-        this.entityData.define(APPLIED_POTION, "");
-        this.entityData.define(POTION_LEVEL, 0);
-        this.entityData.define(INFLICTED_COUNT, 0);
-        this.entityData.define(POTION_DURATION, 0);
-        this.entityData.define(ANGRY, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TRUSTED_ID_0, Optional.empty());
+        builder.define(DATA_TRUSTED_ID_1, Optional.empty());
+        builder.define(APPLIED_POTION, "");
+        builder.define(POTION_LEVEL, 0);
+        builder.define(INFLICTED_COUNT, 0);
+        builder.define(POTION_DURATION, 0);
+        builder.define(ANGRY, false);
     }
 
     protected void registerGoals() {
@@ -248,7 +251,7 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
     }
 
     public MobEffect getPotionEffect() {
-        return ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(this.getAppliedPotionId()));
+        return BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.parse(this.getAppliedPotionId()));
     }
 
     public int getPotionDuration() {
@@ -359,8 +362,8 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
 
         target.hurt(this.damageSources().mobAttack(this), dmg);
         if(potion != null){
-            MobEffectInstance instance = new MobEffectInstance(potion, this.getPotionDuration(), this.getPotionLevel());
-            if (!target.hasEffect(potion) && target.addEffect(instance)) {
+            MobEffectInstance instance = new MobEffectInstance(Holder.direct(potion), this.getPotionDuration(), this.getPotionLevel());
+            if (!target.hasEffect(Holder.direct(potion)) && target.addEffect(instance)) {
                 this.setInflictedCount(this.getInflictedCount() + 1);
             }
         }
@@ -423,7 +426,8 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
         ItemStack itemstack = player.getItemInHand(hand);
         InteractionResult type = super.mobInteract(player, hand);
         if(!isBaby() && (itemstack.getItem() == Items.POTION || itemstack.getItem() == Items.SPLASH_POTION || itemstack.getItem() == Items.LINGERING_POTION)){
-            Potion contained = PotionUtils.getPotion(itemstack);
+            PotionContents potionContents = itemstack.get(DataComponents.POTION_CONTENTS);
+            Holder<Potion> contained = potionContents != null ? potionContents.potion().orElse(Potions.WATER) : Potions.WATER;
             if(applyPotion(contained)){
                 this.gameEvent(GameEvent.ENTITY_INTERACT);
                 this.playSound(SoundEvents.DYE_USE);
@@ -444,14 +448,15 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
         return type;
     }
 
-    public boolean applyPotion(Potion potion){
-        if(potion == null || potion == Potions.WATER){
+    public boolean applyPotion(Holder<Potion> potionHolder){
+        if(potionHolder == null || potionHolder == Potions.WATER){
             resetPotion();
             return true;
         }else{
+            Potion potion = potionHolder.value();
             if(potion.getEffects().size() >= 1){
                 MobEffectInstance first = potion.getEffects().get(0);
-                ResourceLocation loc = ForgeRegistries.MOB_EFFECTS.getKey(first.getEffect());
+                ResourceLocation loc = BuiltInRegistries.MOB_EFFECT.getKey(first.getEffect().value());
                 if(loc != null){
                     this.setAppliedPotionId(loc.toString());
                     this.setPotionLevel(first.getAmplifier());

@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Quaternionf;
 
 public class RenderTossedItem  extends EntityRenderer<EntityTossedItem> {
-    public static final ResourceLocation DART_TEXTURE = new ResourceLocation("alexsmobs:textures/entity/ancient_dart.png");
+    public static final ResourceLocation DART_TEXTURE = ResourceLocation.parse("alexsmobs:textures/entity/ancient_dart.png");
     public static final ModelAncientDart DART_MODEL = new ModelAncientDart();
 
     public RenderTossedItem(EntityRendererProvider.Context renderManager) {

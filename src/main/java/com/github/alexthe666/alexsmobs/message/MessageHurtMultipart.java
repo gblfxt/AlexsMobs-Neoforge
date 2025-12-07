@@ -12,10 +12,10 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+
 
 public class MessageHurtMultipart {
 
@@ -56,11 +56,11 @@ public class MessageHurtMultipart {
         public Handler() {
         }
 
-        public static void handle(MessageHurtMultipart message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
+        public static void handle(MessageHurtMultipart message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 
@@ -69,7 +69,7 @@ public class MessageHurtMultipart {
                         Entity part = player.level().getEntity(message.part);
                         Entity parent = player.level().getEntity(message.parent);
                         Registry<DamageType> registry = player.level().registryAccess().registry(Registries.DAMAGE_TYPE).get();
-                        DamageType dmg = registry.get(new ResourceLocation(message.damageType));
+                        DamageType dmg = registry.get(ResourceLocation.parse(message.damageType));
                         if (dmg != null) {
                             Holder<DamageType> holder = registry.getHolder(registry.getId(dmg)).orElseGet(null);
                             if (holder != null) {

@@ -5,9 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+
 
 public class MessageSwingArm {
 
@@ -28,10 +28,10 @@ public class MessageSwingArm {
         public Handler() {
         }
 
-        public static void handle(MessageSwingArm message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
+        public static void handle(MessageSwingArm message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
                 if (player != null) {
                     ItemStack leftItem = player.getItemInHand(InteractionHand.OFF_HAND);
                     ItemStack rightItem = player.getItemInHand(InteractionHand.MAIN_HAND);

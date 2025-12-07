@@ -23,7 +23,7 @@ import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkHooks;
+
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -54,9 +54,6 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
         this.offsetY = offsetY;
     }
 
-    public MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     public boolean startRiding(Entity entityIn) {
         if(!(entityIn instanceof AbstractMinecart || entityIn instanceof Boat)){
@@ -98,11 +95,11 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(PARENT_UUID, Optional.empty());
-        this.entityData.define(TAIL, false);
-        this.entityData.define(BODYINDEX, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(PARENT_UUID, Optional.empty());
+        builder.define(TAIL, false);
+        builder.define(BODYINDEX, 0);
     }
 
     @Nullable
@@ -120,7 +117,7 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
 
     @Override
     public void tick() {
-        isInsidePortal = false;
+        // isInsidePortal field removed in 1.21
         if (this.tickCount > 10) {
             Entity parent = getParent();
             refreshDimensions();
@@ -138,7 +135,8 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
                 this.yBodyRot = this.yRotO;
                 if (parent instanceof LivingEntity) {
                     if(!this.level().isClientSide && (((LivingEntity) parent).hurtTime > 0 || ((LivingEntity) parent).deathTime > 0)){
-                        AlexsMobs.sendMSGToAll(new MessageHurtMultipart(this.getId(), parent.getId(), 0));
+                        // TODO: Convert MessageHurtMultipart to CustomPacketPayload for 1.21
+                        // PacketDistributor.sendToAllPlayers(new MessageHurtMultipart(this.getId(), parent.getId(), 0));
                         this.hurtTime = ((LivingEntity) parent).hurtTime;
                         this.deathTime = ((LivingEntity) parent).deathTime;
                     }
@@ -181,10 +179,7 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
         return null;
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Note: getAddEntityPacket is no longer needed in 1.21 - entities are registered properly by default
 
     public void pushEntities() {
         List<net.minecraft.world.entity.Entity> entities = this.level().getEntities(this, this.getBoundingBox().expandTowards(0.2D, 0.0D, 0.2D));
@@ -205,7 +200,8 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
         final Entity parent = getParent();
         final boolean prev = parent != null && parent.hurt(source, damage * this.damageMultiplier);
         if (prev && !this.level().isClientSide) {
-            AlexsMobs.sendMSGToAll(new MessageHurtMultipart(this.getId(), parent.getId(), damage * this.damageMultiplier));
+            // TODO: Convert MessageHurtMultipart to CustomPacketPayload for 1.21
+            // PacketDistributor.sendToAllPlayers(new MessageHurtMultipart(this.getId(), parent.getId(), damage * this.damageMultiplier));
         }
         return prev;
     }
@@ -257,6 +253,6 @@ public class EntityBoneSerpentPart extends LivingEntity implements IHurtableMult
     }
 
     public boolean shouldContinuePersisting() {
-        return isAddedToWorld() || this.isRemoved();
+        return !this.isRemoved();
     }
 }

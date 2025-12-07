@@ -17,22 +17,22 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class ParticleStaticSpark extends Particle {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[]{
-            new ResourceLocation("textures/particle/generic_0.png"),
-            new ResourceLocation("textures/particle/generic_1.png"),
-            new ResourceLocation("textures/particle/generic_2.png"),
-            new ResourceLocation("textures/particle/generic_3.png"),
-            new ResourceLocation("textures/particle/generic_4.png"),
-            new ResourceLocation("textures/particle/generic_5.png"),
-            new ResourceLocation("textures/particle/generic_6.png"),
-            new ResourceLocation("textures/particle/generic_7.png")
+            ResourceLocation.parse("textures/particle/generic_0.png"),
+            ResourceLocation.parse("textures/particle/generic_1.png"),
+            ResourceLocation.parse("textures/particle/generic_2.png"),
+            ResourceLocation.parse("textures/particle/generic_3.png"),
+            ResourceLocation.parse("textures/particle/generic_4.png"),
+            ResourceLocation.parse("textures/particle/generic_5.png"),
+            ResourceLocation.parse("textures/particle/generic_6.png"),
+            ResourceLocation.parse("textures/particle/generic_7.png")
     };
     private int decrement = 1;
     private int textureIndex = 0;

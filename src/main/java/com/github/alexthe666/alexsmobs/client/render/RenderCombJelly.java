@@ -15,10 +15,10 @@ import net.minecraft.resources.ResourceLocation;
 import javax.annotation.Nullable;
 
 public class RenderCombJelly extends MobRenderer<EntityCombJelly, ModelCombJelly> {
-    private static final ResourceLocation TEXTURE_0 = new ResourceLocation("alexsmobs:textures/entity/comb_jelly_blue.png");
-    private static final ResourceLocation TEXTURE_1 = new ResourceLocation("alexsmobs:textures/entity/comb_jelly_green.png");
-    private static final ResourceLocation TEXTURE_2 = new ResourceLocation("alexsmobs:textures/entity/comb_jelly_red.png");
-    private static final ResourceLocation TEXTURE_OVERLAY = new ResourceLocation("alexsmobs:textures/entity/comb_jelly_overlay.png");
+    private static final ResourceLocation TEXTURE_0 = ResourceLocation.parse("alexsmobs:textures/entity/comb_jelly_blue.png");
+    private static final ResourceLocation TEXTURE_1 = ResourceLocation.parse("alexsmobs:textures/entity/comb_jelly_green.png");
+    private static final ResourceLocation TEXTURE_2 = ResourceLocation.parse("alexsmobs:textures/entity/comb_jelly_red.png");
+    private static final ResourceLocation TEXTURE_OVERLAY = ResourceLocation.parse("alexsmobs:textures/entity/comb_jelly_overlay.png");
     private static final ModelCombJelly STRIPES_MODEL = new ModelCombJelly(0.05F);
     public RenderCombJelly(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new ModelCombJelly(0.0F), 0.3F);

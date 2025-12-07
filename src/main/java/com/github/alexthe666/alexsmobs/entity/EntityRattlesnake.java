@@ -31,6 +31,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -93,17 +95,17 @@ public class EntityRattlesnake extends Animal implements IAnimatedEntity {
     }
 
     public boolean canBeAffected(MobEffectInstance potioneffectIn) {
-        if (potioneffectIn.getEffect() == MobEffects.POISON) {
+        if (potioneffectIn.getEffect().value() == MobEffects.POISON.value()) {
             return false;
         }
         return super.canBeAffected(potioneffectIn);
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(CURLED, false);
-        this.entityData.define(RATTLING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CURLED, false);
+        builder.define(RATTLING, false);
     }
 
     public boolean isCurled() {
@@ -175,7 +177,7 @@ public class EntityRattlesnake extends Animal implements IAnimatedEntity {
         }
         if(isRattling()){
             if(loopSoundTick == 0){
-                this.gameEvent(GameEvent.ENTITY_ROAR);
+                this.gameEvent(GameEvent.ENTITY_ACTION);
                 this.playSound(AMSoundRegistry.RATTLESNAKE_LOOP.get(), this.getSoundVolume() * 0.5F, this.getVoicePitch());
             }
             loopSoundTick++;
@@ -201,7 +203,7 @@ public class EntityRattlesnake extends Animal implements IAnimatedEntity {
     }
 
     public boolean isFood(ItemStack stack) {
-        return stack.getItem().isEdible() && stack.getItem().getFoodProperties() != null && stack.getItem().getFoodProperties().isMeat();
+        return stack.has(DataComponents.FOOD) && stack.getFoodProperties(null) != null && stack.getFoodProperties(null).canAlwaysEat();
     }
 
     @Nullable

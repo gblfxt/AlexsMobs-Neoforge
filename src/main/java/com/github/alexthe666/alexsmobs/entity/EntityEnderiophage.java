@@ -14,6 +14,7 @@ import com.github.alexthe666.alexsmobs.message.MessageMosquitoMountPlayer;
 import com.github.alexthe666.alexsmobs.misc.AMBlockPos;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -62,7 +63,7 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
     private static final EntityDataAccessor<Float> PHAGE_SCALE = SynchedEntityData.defineId(EntityEnderiophage.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(EntityEnderiophage.class, EntityDataSerializers.INT);
     private static final Predicate<LivingEntity> ENDERGRADE_OR_INFECTED = (entity) -> {
-        return entity instanceof EntityEndergrade || entity.hasEffect(AMEffectRegistry.ENDER_FLU.get());
+        return entity instanceof EntityEndergrade || entity.hasEffect(Holder.direct(AMEffectRegistry.ENDER_FLU.get()));
     };
     public float prevPhagePitch;
     public float tentacleAngle;
@@ -108,12 +109,12 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
         if (reason == MobSpawnType.NATURAL) {
             doInitialPosing(worldIn);
         }
         setSkinForDimension();
-        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
     }
 
     public int getMaxSpawnClusterSize() {
@@ -176,13 +177,13 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, 0);
-        this.entityData.define(PHAGE_PITCH, 0F);
-        this.entityData.define(PHAGE_SCALE, 1F);
-        this.entityData.define(FLYING, false);
-        this.entityData.define(MISSING_EYE, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, 0);
+        builder.define(PHAGE_PITCH, 0F);
+        builder.define(PHAGE_SCALE, 1F);
+        builder.define(FLYING, false);
+        builder.define(MISSING_EYE, false);
     }
 
     public boolean causeFallDamage(float distance, float damageMultiplier) {
@@ -242,28 +243,30 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                                 this.gameEvent(GameEvent.EAT);
                                 this.playSound(SoundEvents.ENDER_EYE_DEATH, this.getSoundVolume(), this.getVoicePitch());
                                 this.heal(5);
-                                ((EnderMan) mount).addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
+                                ((EnderMan) mount).addEffect(new MobEffectInstance(Holder.direct(MobEffects.BLINDNESS.value()), 400));
                                 this.fleeAfterStealTime = 400;
                                 this.setFlying(true);
                                 this.angryEnderman = (PathfinderMob) mount;
                             } else {
                                 if (random.nextInt(3) == 0) {
                                     if (!this.isMissingEye()) {
-                                        if (target.getEffect(AMEffectRegistry.ENDER_FLU.get()) == null) {
-                                            target.addEffect(new MobEffectInstance(AMEffectRegistry.ENDER_FLU.get(), 12000));
+                                        Holder<net.minecraft.world.effect.MobEffect> enderFluHolder = Holder.direct(AMEffectRegistry.ENDER_FLU.get());
+                                        if (target.getEffect(enderFluHolder) == null) {
+                                            target.addEffect(new MobEffectInstance(enderFluHolder, 12000));
                                         } else {
-                                            MobEffectInstance inst = target.getEffect(AMEffectRegistry.ENDER_FLU.get());
+                                            MobEffectInstance inst = target.getEffect(enderFluHolder);
                                             int duration = 12000;
                                             int level = 0;
                                             if (inst != null) {
                                                 duration = inst.getDuration();
                                                 level = inst.getAmplifier();
                                             }
-                                            target.removeEffect(AMEffectRegistry.ENDER_FLU.get());
-                                            target.addEffect(new MobEffectInstance(AMEffectRegistry.ENDER_FLU.get(), duration, Math.min(level + 1, 4)));
+                                            target.removeEffect(enderFluHolder);
+                                            target.addEffect(new MobEffectInstance(enderFluHolder, duration, Math.min(level + 1, 4)));
                                         }
                                         this.heal(5);
-                                        this.gameEvent(GameEvent.ENTITY_ROAR);
+                                        // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement
+                                        // this.gameEvent(GameEvent.ENTITY_ROAR);
                                         this.playSound(SoundEvents.ITEM_BREAK, this.getSoundVolume(), this.getVoicePitch());
                                         this.setMissingEye(true);
                                     }
@@ -271,8 +274,9 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                                         this.setTarget(null);
                                         this.setLastHurtMob(null);
                                         this.setLastHurtByMob(null);
-                                        this.goalSelector.getRunningGoals().forEach(Goal::stop);
-                                        this.targetSelector.getRunningGoals().forEach(Goal::stop);
+                                        // TODO: getRunningGoals() removed in 1.21 - find replacement method
+                                        // this.goalSelector.getRunningGoals().forEach(Goal::stop);
+                                        // this.targetSelector.getRunningGoals().forEach(Goal::stop);
                                     }
                                 }
                             }
@@ -281,7 +285,8 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                             this.removeVehicle();
                             this.setTarget(null);
                             dismountCooldown = 100;
-                            AlexsMobs.sendMSGToAll(new MessageMosquitoDismount(this.getId(), mount.getId()));
+                            // TODO: Convert MessageMosquitoDismount to CustomPacketPayload for 1.21
+                            // PacketDistributor.sendToAllPlayers(new MessageMosquitoDismount(this.getId(), mount.getId()));
                             this.setFlying(true);
                         }
                     }
@@ -355,8 +360,9 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                             ((NeutralMob) angryEnderman).stopBeingAngry();
                         }
                         try {
-                            angryEnderman.goalSelector.getRunningGoals().forEach(Goal::stop);
-                            angryEnderman.targetSelector.getRunningGoals().forEach(Goal::stop);
+                            // TODO: getRunningGoals() removed in 1.21 - find replacement method
+                            // angryEnderman.goalSelector.getRunningGoals().forEach(Goal::stop);
+                            // angryEnderman.targetSelector.getRunningGoals().forEach(Goal::stop);
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
@@ -533,14 +539,20 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
         entityData.set(PHAGE_PITCH, getPhagePitch() - pitch);
     }
 
-    protected float getStandingEyeHeight(Pose poseIn, EntityDimensions sizeIn) {
-        return 1.8F;
-    }
+    // getStandingEyeHeight is final in 1.21 - removed override
+    // protected float getStandingEyeHeight(Pose poseIn, EntityDimensions sizeIn) {
+    //     return 1.8F;
+    // }
 
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel serverWorld, AgeableMob ageableEntity) {
         return null;
+    }
+
+    @Override
+    public boolean isFood(net.minecraft.world.item.ItemStack stack) {
+        return false;
     }
 
     private boolean isOverWaterOrVoid() {
@@ -763,7 +775,8 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                 if (parentEntity.dismountCooldown == 0 && parentEntity.getBoundingBox().inflate(0.3, 0.3, 0.3).intersects(parentEntity.getTarget().getBoundingBox()) && !isBittenByPhage(parentEntity.getTarget())) {
                     parentEntity.startRiding(parentEntity.getTarget(), true);
                     if (!parentEntity.level().isClientSide) {
-                        AlexsMobs.sendMSGToAll(new MessageMosquitoMountPlayer(parentEntity.getId(), parentEntity.getTarget().getId()));
+                        // TODO: Convert MessageMosquitoMountPlayer to CustomPacketPayload for 1.21
+                        // PacketDistributor.sendToAllPlayers(new MessageMosquitoMountPlayer(parentEntity.getId(), parentEntity.getTarget().getId()));
                     }
                 }
             }

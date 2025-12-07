@@ -4,10 +4,10 @@ import com.github.alexthe666.alexsmobs.AlexsMobs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+
 
 public class MessageSendVisualFlagFromServer {
 
@@ -35,11 +35,11 @@ public class MessageSendVisualFlagFromServer {
         public Handler() {
         }
 
-        public static void handle(MessageSendVisualFlagFromServer message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if(context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT){
+        public static void handle(MessageSendVisualFlagFromServer message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if(context.flow() == PacketFlow.CLIENTBOUND){
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 

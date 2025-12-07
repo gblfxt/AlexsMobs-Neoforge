@@ -19,10 +19,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+
+
 
 public class EntityTossedItem extends ThrowableItemProjectile {
 
@@ -40,14 +40,11 @@ public class EntityTossedItem extends ThrowableItemProjectile {
         super(AMEntityRegistry.TOSSED_ITEM.get(), x, y, z, worldIn);
     }
 
-    public EntityTossedItem(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.TOSSED_ITEM.get(), world);
-    }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DART, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DART, false);
     }
 
     public boolean isDart() {
@@ -58,10 +55,11 @@ public class EntityTossedItem extends ThrowableItemProjectile {
         this.entityData.set(DART, dart);
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Removed in 1.21 - entities are registered properly by default
+    // @Override
+    // public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    //     return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    // }
 
     @OnlyIn(Dist.CLIENT)
     public void handleEntityEvent(byte id) {

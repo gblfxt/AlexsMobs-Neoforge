@@ -25,11 +25,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.ToolActions;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PlayMessages;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.common.ItemAbilities;
+
+
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -66,9 +66,6 @@ public class EntityVoidWormShot extends Entity {
         this.setDeltaMovement(p_i47274_8_, p_i47274_10_, p_i47274_12_);
     }
 
-    public EntityVoidWormShot(PlayMessages.SpawnEntity spawnEntity, Level world) {
-        this(AMEntityRegistry.VOID_WORM_SHOT.get(), world);
-    }
 
     protected static float lerpRotation(float p_234614_0_, float p_234614_1_) {
         while (p_234614_1_ - p_234614_0_ < -180.0F) {
@@ -82,10 +79,11 @@ public class EntityVoidWormShot extends Entity {
         return Mth.lerp(0.2F, p_234614_0_, p_234614_1_);
     }
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // Removed in 1.21 - NetworkHooks.getEntitySpawningPacket() no longer exists
+    // @Override
+    // public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    //     return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    // }
 
     public void tick() {
         this.prevStopHomingProgress = this.getStopHomingProgress();
@@ -144,8 +142,8 @@ public class EntityVoidWormShot extends Entity {
             final boolean b = wormAttack(p_213868_1_.getEntity(), damageSources().mobProjectile(this, (LivingEntity) entity), (float) (AMConfig.voidWormDamageModifier * 4F));
             if(b && p_213868_1_.getEntity() instanceof Player){
                 Player player = ((Player)p_213868_1_.getEntity());
-                if(player.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK)){
-                    player.disableShield(true);
+                if(player.getUseItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)){
+                    player.disableShield();
                 }
             }
         }
@@ -165,8 +163,9 @@ public class EntityVoidWormShot extends Entity {
         }
     }
 
-    protected void defineSynchedData() {
-        this.entityData.define(STOP_HOMING_PROGRESS, 0.0F);
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(STOP_HOMING_PROGRESS, 0.0F);
     }
 
     public float getStopHomingProgress() {

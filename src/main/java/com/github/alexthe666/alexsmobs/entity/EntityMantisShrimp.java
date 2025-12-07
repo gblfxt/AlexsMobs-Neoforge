@@ -50,7 +50,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
@@ -90,10 +90,10 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
 
     protected EntityMantisShrimp(EntityType type, Level world) {
         super(type, world);
-        this.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER, 0.0F);
+        this.setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
         switchNavigator(false);
-        this.setMaxUpStep(1);
+        // this.setMaxUpStep(1); // Removed in 1.21 - use maxUpStep() override or entity type builder
     }
 
     protected SoundEvent getHurtSound(DamageSource damageSourceIn) {
@@ -152,9 +152,6 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
         return !this.isTame();
     }
 
-    public MobType getMobType() {
-        return MobType.ARTHROPOD;
-    }
 
     public boolean checkSpawnRules(LevelAccessor worldIn, MobSpawnType spawnReasonIn) {
         return AMEntityRegistry.rollSpawn(AMConfig.mantisShrimpSpawnRolls, this.getRandom(), spawnReasonIn);
@@ -218,21 +215,22 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
         return source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)  || super.isInvulnerableTo(source);
     }
 
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
+    // canBreatheUnderwater() is final in 1.21 - cannot override
+    // public boolean canBreatheUnderwater() {
+    //     return true;
+    // }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(RIGHT_EYE_PITCH, 0F);
-        this.entityData.define(RIGHT_EYE_YAW, 0F);
-        this.entityData.define(LEFT_EYE_PITCH, 0F);
-        this.entityData.define(LEFT_EYE_YAW, 0F);
-        this.entityData.define(PUNCH_TICK, 0);
-        this.entityData.define(COMMAND, Integer.valueOf(0));
-        this.entityData.define(VARIANT, Integer.valueOf(0));
-        this.entityData.define(SITTING, false);
-        this.entityData.define(MOISTNESS, Integer.valueOf(60000));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RIGHT_EYE_PITCH, 0F);
+        builder.define(RIGHT_EYE_YAW, 0F);
+        builder.define(LEFT_EYE_PITCH, 0F);
+        builder.define(LEFT_EYE_YAW, 0F);
+        builder.define(PUNCH_TICK, 0);
+        builder.define(COMMAND, Integer.valueOf(0));
+        builder.define(VARIANT, Integer.valueOf(0));
+        builder.define(SITTING, false);
+        builder.define(MOISTNESS, Integer.valueOf(60000));
     }
 
     public boolean isFood(ItemStack stack) {
@@ -314,7 +312,7 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
                 }
             }
         }
-        if(this.hasEffect(MobEffects.LEVITATION)){
+        if(this.hasEffect(net.minecraft.core.Holder.direct(MobEffects.LEVITATION.value()))){
             this.setDeltaMovement(this.getDeltaMovement().multiply(1F, 0.5F, 1F));
         }
     }
@@ -442,7 +440,7 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
                 float knockbackResist = (float) Mth.clamp((1.0D - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0, 1);
                 this.getTarget().setDeltaMovement(this.getTarget().getDeltaMovement().add(0, knockbackResist * 0.8F, 0));
                 if (!this.getTarget().isInWater()) {
-                    this.getTarget().setSecondsOnFire(2);
+                    this.getTarget().igniteForSeconds(2);
                 }
                 this.getTarget().hurt(this.damageSources().mobAttack(this), (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE));
             }
@@ -556,7 +554,7 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
         int i;
         if(reason == MobSpawnType.SPAWN_EGG){
             i = this.getRandom().nextInt(4);
@@ -566,7 +564,7 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
             i = this.getRandom().nextInt(3);
         }
         this.setVariant(i);
-        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
     }
 
     @Nullable
@@ -664,14 +662,14 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
 
         public void start() {
             this.timeToRecalcPath = 0;
-            this.oldWaterCost = this.tameable.getPathfindingMalus(BlockPathTypes.WATER);
-            this.tameable.setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+            this.oldWaterCost = this.tameable.getPathfindingMalus(PathType.WATER);
+            this.tameable.setPathfindingMalus(PathType.WATER, 0.0F);
         }
 
         public void stop() {
             this.owner = null;
             this.tameable.getNavigation().stop();
-            this.tameable.setPathfindingMalus(BlockPathTypes.WATER, this.oldWaterCost);
+            this.tameable.setPathfindingMalus(PathType.WATER, this.oldWaterCost);
         }
 
         public void tick() {
@@ -718,20 +716,20 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
         }
 
         private boolean isTeleportFriendlyBlock(BlockPos p_226329_1_) {
-            BlockPathTypes lvt_2_1_ = WalkNodeEvaluator.getBlockPathTypeStatic(this.world, p_226329_1_.mutable());
+            // Check if position is water or near water
             if (world.getFluidState(p_226329_1_).is(FluidTags.WATER) || !world.getFluidState(p_226329_1_).is(FluidTags.WATER) && world.getFluidState(p_226329_1_.below()).is(FluidTags.WATER)) {
                 return true;
             }
-            if (lvt_2_1_ != BlockPathTypes.WALKABLE || tameable.getMoistness() < 2000) {
+            // For land, check if it's safe and moisture is sufficient
+            if (tameable.getMoistness() < 2000) {
+                return false;
+            }
+            BlockState lvt_3_1_ = this.world.getBlockState(p_226329_1_.below());
+            if (!this.teleportToLeaves && lvt_3_1_.getBlock() instanceof LeavesBlock) {
                 return false;
             } else {
-                BlockState lvt_3_1_ = this.world.getBlockState(p_226329_1_.below());
-                if (!this.teleportToLeaves && lvt_3_1_.getBlock() instanceof LeavesBlock) {
-                    return false;
-                } else {
-                    BlockPos lvt_4_1_ = p_226329_1_.subtract(this.tameable.blockPosition());
-                    return this.world.noCollision(this.tameable, this.tameable.getBoundingBox().move(lvt_4_1_));
-                }
+                BlockPos lvt_4_1_ = p_226329_1_.subtract(this.tameable.blockPosition());
+                return this.world.noCollision(this.tameable, this.tameable.getBoundingBox().move(lvt_4_1_));
             }
         }
 

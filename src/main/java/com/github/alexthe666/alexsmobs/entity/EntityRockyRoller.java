@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.BlockHitResult;
@@ -98,10 +98,10 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this));
     }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(ANGRY, false);
-        this.entityData.define(ROLLING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ANGRY, false);
+        builder.define(ROLLING, false);
     }
 
     protected SoundEvent getAmbientSound() {
@@ -147,9 +147,9 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
             if (this.rollCounter > 2 && !this.isMoving() || !this.isAlive()) {
                 this.setRolling(false);
             }
-            this.setMaxUpStep(1F);
+            // this.setMaxUpStep(1F); // Removed in 1.21
         } else {
-            this.setMaxUpStep(0.66F);
+            // this.setMaxUpStep(0.66F); // Removed in 1.21
             this.rollCounter = 0;
         }
         if (rollCooldown > 0) {
@@ -169,7 +169,7 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
         List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(6, 8, 6));
         for (LivingEntity e : list) {
             if (!(e instanceof EntityRockyRoller) && e.isAlive()) {
-                e.addEffect(new MobEffectInstance(AMEffectRegistry.EARTHQUAKE.get(), 20, 0, false, false, true));
+                e.addEffect(new MobEffectInstance(AMEffectRegistry.EARTHQUAKE, 20, 0, false, false, true));
                 flag = true;
             }
         }
@@ -204,7 +204,8 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
             }
         }
         if(flag){
-            this.gameEvent(GameEvent.ENTITY_ROAR);
+            // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement
+            // this.gameEvent(GameEvent.ENTITY_ROAR);
             this.playSound(AMSoundRegistry.ROCKY_ROLLER_EARTHQUAKE.get(), this.getSoundVolume(), this.getVoicePitch());
         }
     }
@@ -283,7 +284,7 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.equals("fallingStalactite") || super.isInvulnerableTo(source);
+        return source.is(DamageTypes.FALLING_STALACTITE) || super.isInvulnerableTo(source);
     }
 
     public int getMaxFallDistance() {
@@ -328,9 +329,12 @@ public class EntityRockyRoller extends Monster implements ICustomCollisions {
     }
 
     static class RockyRollerNodeEvaluator extends WalkNodeEvaluator {
-        protected BlockPathTypes evaluateBlockPathType(BlockGetter level, BlockPos pos, BlockPathTypes typeIn) {
-            return level.getBlockState(pos).getBlock() instanceof PointedDripstoneBlock ? BlockPathTypes.OPEN : super.evaluateBlockPathType(level, pos, typeIn);
-        }
+        // TODO 1.21: The evaluateBlockPathType method was removed/changed in 1.21
+        // Need to find the correct method to override for custom path type evaluation
+        // For now, rocky roller will use default pathfinding through pointed dripstone
+        // protected PathType evaluateBlockPathType(BlockGetter level, BlockPos pos, PathType typeIn) {
+        //     return level.getBlockState(pos).getBlock() instanceof PointedDripstoneBlock ? PathType.OPEN : super.evaluateBlockPathType(level, pos, typeIn);
+        // }
     }
 
     class AIRollIdle extends Goal {

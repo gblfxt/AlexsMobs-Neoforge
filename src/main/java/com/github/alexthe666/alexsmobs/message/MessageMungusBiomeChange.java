@@ -18,10 +18,12 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+import java.lang.reflect.Field;
+
+
 
 public class MessageMungusBiomeChange {
 
@@ -52,14 +54,25 @@ public class MessageMungusBiomeChange {
     }
 
     public static class Handler {
+        private static Field biomesField;
+
+        static {
+            try {
+                biomesField = LevelChunkSection.class.getDeclaredField("biomes");
+                biomesField.setAccessible(true);
+            } catch (NoSuchFieldException e) {
+                AlexsMobs.LOGGER.error("Failed to find biomes field in LevelChunkSection", e);
+            }
+        }
+
         public Handler() {
         }
 
-        public static void handle(MessageMungusBiomeChange message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if (context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT) {
+        public static void handle(MessageMungusBiomeChange message, IPayloadContext context) {
+
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 
@@ -67,7 +80,7 @@ public class MessageMungusBiomeChange {
                     if (player.level() != null) {
                         Entity entity = player.level().getEntity(message.mungusID);
                         Registry<Biome> registry = player.level().registryAccess().registryOrThrow(Registries.BIOME);
-                        Biome biome = registry.get(new ResourceLocation(message.biomeOption));
+                        Biome biome = registry.get(ResourceLocation.parse(message.biomeOption));
                         ResourceKey<Biome> resourceKey = registry.getResourceKey(biome).orElse(null);
                         Holder<Biome> holder = registry.getHolder(resourceKey).orElse(null);
                         if (AMConfig.mungusBiomeTransformationType == 2) {
@@ -78,16 +91,20 @@ public class MessageMungusBiomeChange {
                                 int l = Mth.clamp(QuartPos.fromBlock((int)entity.getY()), i, k);
                                 int j = chunk.getSectionIndex(QuartPos.toBlock(l));
                                 LevelChunkSection section = chunk.getSection(j);
-                                if(section != null){
-                                    PalettedContainer<Holder<Biome>> container = section.getBiomes().recreate();
-                                    for (int biomeX = 0; biomeX < 4; ++biomeX) {
-                                        for (int biomeY = 0; biomeY < 4; ++biomeY) {
-                                            for (int biomeZ = 0; biomeZ < 4; ++biomeZ) {
-                                                container.getAndSetUnchecked(biomeX, biomeY, biomeZ, holder);
+                                if(section != null && biomesField != null){
+                                    try {
+                                        PalettedContainer<Holder<Biome>> container = section.getBiomes().recreate();
+                                        for (int biomeX = 0; biomeX < 4; ++biomeX) {
+                                            for (int biomeY = 0; biomeY < 4; ++biomeY) {
+                                                for (int biomeZ = 0; biomeZ < 4; ++biomeZ) {
+                                                    container.getAndSetUnchecked(biomeX, biomeY, biomeZ, holder);
+                                                }
                                             }
                                         }
+                                        biomesField.set(section, container);
+                                    } catch (IllegalAccessException e) {
+                                        AlexsMobs.LOGGER.error("Failed to set biomes field", e);
                                     }
-                                    section.biomes = container;
                                 }
                                 AlexsMobs.PROXY.updateBiomeVisuals(message.posX, message.posZ);
                             }

@@ -25,8 +25,8 @@ import java.util.List;
 
 public class PlatypusAIDigForItems extends Goal {
 
-    public static final ResourceLocation PLATYPUS_REWARD = new ResourceLocation("alexsmobs", "gameplay/platypus_reward");
-    public static final ResourceLocation PLATYPUS_REWARD_CHARGED = new ResourceLocation("alexsmobs", "gameplay/platypus_supercharged_reward");
+    public static final ResourceLocation PLATYPUS_REWARD = ResourceLocation.parse("alexsmobs", "gameplay/platypus_reward");
+    public static final ResourceLocation PLATYPUS_REWARD_CHARGED = ResourceLocation.parse("alexsmobs", "gameplay/platypus_supercharged_reward");
     private EntityPlatypus platypus;
     private BlockPos digPos;
     private int generatePosCooldown = 0;

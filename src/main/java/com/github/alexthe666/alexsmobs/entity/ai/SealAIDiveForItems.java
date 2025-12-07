@@ -31,7 +31,7 @@ public class SealAIDiveForItems extends Goal {
     private BlockPos digPos;
     private boolean returnToPlayer = false;
     private int digTime = 0;
-    public static final ResourceLocation SEAL_REWARD = new ResourceLocation("alexsmobs","gameplay/seal_reward");
+    public static final ResourceLocation SEAL_REWARD = ResourceLocation.parse("alexsmobs","gameplay/seal_reward");
 
     public SealAIDiveForItems(EntitySeal seal) {
         this.seal = seal;

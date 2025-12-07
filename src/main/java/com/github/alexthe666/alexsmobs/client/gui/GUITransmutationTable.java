@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 public class GUITransmutationTable extends AbstractContainerScreen<MenuTransmutationTable> {
-    public static final ResourceLocation TEXTURE = new ResourceLocation("alexsmobs:textures/gui/transmutation_table.png");
+    public static final ResourceLocation TEXTURE = ResourceLocation.parse("alexsmobs:textures/gui/transmutation_table.png");
     private int tickCount = 0;
     private ButtonTransmute transmuteBtn1;
     private ButtonTransmute transmuteBtn2;

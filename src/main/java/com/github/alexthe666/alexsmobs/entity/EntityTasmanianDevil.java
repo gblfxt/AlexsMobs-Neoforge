@@ -102,7 +102,8 @@ public class EntityTasmanianDevil extends Animal implements IAnimatedEntity, ITa
     }
 
     public void killed(ServerLevel world, LivingEntity entity) {
-        if(this.getRandom().nextBoolean() && (entity instanceof Animal || entity.getMobType() == MobType.UNDEAD)){
+        // MobCategory.UNDEAD removed in 1.21, checking for undead mobs differently
+        if(this.getRandom().nextBoolean() && (entity instanceof Animal || entity instanceof net.minecraft.world.entity.monster.AbstractSkeleton || entity instanceof net.minecraft.world.entity.monster.Zombie)){
             entity.spawnAtLocation(new ItemStack(Items.BONE));
         }
     }
@@ -128,10 +129,10 @@ public class EntityTasmanianDevil extends Animal implements IAnimatedEntity, ITa
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(BASKING, false);
-        this.entityData.define(SITTING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BASKING, false);
+        builder.define(SITTING, false);
     }
 
 
@@ -149,7 +150,7 @@ public class EntityTasmanianDevil extends Animal implements IAnimatedEntity, ITa
     }
 
     public boolean isFood(ItemStack stack) {
-        return stack.getItem().isEdible() && stack.getItem().getFoodProperties() != null && stack.getItem().getFoodProperties().isMeat() && !stack.is(AMTagRegistry.TASMANIAN_DEVIL_HOWLING_FOODS);
+        return stack.has(net.minecraft.core.component.DataComponents.FOOD) && stack.getFoodProperties(null) != null && stack.getFoodProperties(null).canAlwaysEat() && !stack.is(AMTagRegistry.TASMANIAN_DEVIL_HOWLING_FOODS);
     }
 
     public void tick(){
@@ -199,7 +200,7 @@ public class EntityTasmanianDevil extends Animal implements IAnimatedEntity, ITa
             }
         }
         if(this.getAnimation() == ANIMATION_HOWL && this.getAnimationTick() == 1){
-            this.gameEvent(GameEvent.ENTITY_ROAR);
+            this.gameEvent(GameEvent.ENTITY_ACTION);
             this.playSound(AMSoundRegistry.TASMANIAN_DEVIL_ROAR.get(), this.getSoundVolume() * 2F, this.getVoicePitch());
         }
         if(this.getAnimation() == ANIMATION_HOWL && this.getAnimationTick() > 3){
@@ -293,7 +294,7 @@ public class EntityTasmanianDevil extends Animal implements IAnimatedEntity, ITa
 
     @Override
     public boolean canTargetItem(ItemStack stack) {
-        return stack.getItem().isEdible() && stack.getItem().getFoodProperties() != null && stack.getItem().getFoodProperties().isMeat() || stack.getItem() == Items.BONE;
+        return stack.has(net.minecraft.core.component.DataComponents.FOOD) && stack.getFoodProperties(null) != null && stack.getFoodProperties(null).canAlwaysEat() || stack.getItem() == Items.BONE;
     }
 
     @Override

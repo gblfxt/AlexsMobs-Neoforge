@@ -29,6 +29,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -50,8 +51,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.item.component.MapDecorations;
+import net.minecraft.world.item.component.MapPostProcessing;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -91,11 +98,11 @@ public class EntitySeagull extends Animal implements ITargetsDroppedItems {
 
     protected EntitySeagull(EntityType type, Level worldIn) {
         super(type, worldIn);
-        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, -1.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER, -1.0F);
-        this.setPathfindingMalus(BlockPathTypes.WATER_BORDER, 16.0F);
-        this.setPathfindingMalus(BlockPathTypes.COCOA, -1.0F);
-        this.setPathfindingMalus(BlockPathTypes.FENCE, -1.0F);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.WATER, -1.0F);
+        this.setPathfindingMalus(PathType.WATER_BORDER, 16.0F);
+        this.setPathfindingMalus(PathType.COCOA, -1.0F);
+        this.setPathfindingMalus(PathType.FENCE, -1.0F);
         switchNavigator(false);
     }
 
@@ -196,13 +203,13 @@ public class EntitySeagull extends Animal implements ITargetsDroppedItems {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(FLYING, false);
-        this.entityData.define(SITTING, false);
-        this.entityData.define(ATTACK_TICK, 0);
-        this.entityData.define(TREASURE_POS, Optional.empty());
-        this.entityData.define(FLIGHT_LOOK_YAW, 0F);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FLYING, false);
+        builder.define(SITTING, false);
+        builder.define(ATTACK_TICK, 0);
+        builder.define(TREASURE_POS, Optional.empty());
+        builder.define(FLIGHT_LOOK_YAW, 0F);
     }
 
     public boolean isFlying() {
@@ -376,7 +383,7 @@ public class EntitySeagull extends Animal implements ITargetsDroppedItems {
     }
     @Override
     public boolean canTargetItem(ItemStack stack) {
-        return stack.getItem().isEdible() && !this.isSitting();
+        return stack.has(DataComponents.FOOD) && !this.isSitting();
     }
 
     private void eatItemEffect(ItemStack heldItemMainhand) {
@@ -400,17 +407,18 @@ public class EntitySeagull extends Animal implements ITargetsDroppedItems {
         boolean flag = false;
         for(ItemStack map : player.getHandSlots()){
             if(map.getItem() == Items.FILLED_MAP || map.getItem() == Items.MAP){
-                if (map.hasTag() && map.getTag().contains("Decorations", 9)) {
-                    ListTag listnbt = map.getTag().getList("Decorations", 10);
-                    for(int i = 0; i < listnbt.size(); i++){
-                        CompoundTag nbt = listnbt.getCompound(i);
-                        byte type = nbt.getByte("type");
-                        if(type == MapDecoration.Type.RED_X.getIcon() || type == MapDecoration.Type.TARGET_X.getIcon()){
-                            int x = nbt.getInt("x");
-                            int z = nbt.getInt("z");
-                            if(this.distanceToSqr(x, this.getY(), z) <= 400){
-                                flag = true;
-                                this.setTreasurePos(new BlockPos(x, 0, z));
+                MapId mapId = map.get(DataComponents.MAP_ID);
+                if (mapId != null && level() instanceof ServerLevel serverLevel) {
+                    MapItemSavedData mapData = serverLevel.getMapData(mapId);
+                    if (mapData != null) {
+                        for (MapDecoration decoration : mapData.getDecorations()) {
+                            if (decoration.type() == MapDecorationTypes.RED_X || decoration.type() == MapDecorationTypes.TARGET_X) {
+                                int x = decoration.x();
+                                int z = decoration.y();
+                                if(this.distanceToSqr(x, this.getY(), z) <= 400){
+                                    flag = true;
+                                    this.setTreasurePos(new BlockPos(x, 0, z));
+                                }
                             }
                         }
                     }

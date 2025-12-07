@@ -8,6 +8,7 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.AnimationHandler;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -60,7 +61,7 @@ public class EntitySnowLeopard extends Animal implements IAnimatedEntity, ITarge
 
     protected EntitySnowLeopard(EntityType type, Level worldIn) {
         super(type, worldIn);
-        this.setMaxUpStep(2F);
+        // this.setMaxUpStep(2F); // Removed in 1.21 - use maxUpStep() override instead
     }
 
     protected PathNavigation createNavigation(Level worldIn) {
@@ -117,12 +118,12 @@ public class EntitySnowLeopard extends Animal implements IAnimatedEntity, ITarge
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(SITTING, false);
-        this.entityData.define(SLEEPING, false);
-        this.entityData.define(SL_SNEAKING, false);
-        this.entityData.define(TACKLING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SITTING, false);
+        builder.define(SLEEPING, false);
+        builder.define(SL_SNEAKING, false);
+        builder.define(TACKLING, false);
     }
 
     public boolean isSitting() {
@@ -320,7 +321,7 @@ public class EntitySnowLeopard extends Animal implements IAnimatedEntity, ITarge
 
     @Override
     public boolean canTargetItem(ItemStack stack) {
-        return stack.getItem().isEdible() && stack.getItem().getFoodProperties() != null && stack.getItem().getFoodProperties().isMeat();
+        return stack.has(DataComponents.FOOD) && stack.getFoodProperties(null) != null && stack.getFoodProperties(null).canAlwaysEat();
     }
 
     @Override

@@ -19,9 +19,9 @@ import org.joml.Matrix4f;
 
 public class RenderTransmutationTable<T extends TileEntityTransmutationTable> implements BlockEntityRenderer<T> {
 
-    private static final ResourceLocation TEXTURE = new ResourceLocation("alexsmobs:textures/entity/farseer/transmutation_table.png");
-    private static final ResourceLocation OVERLAY = new ResourceLocation("alexsmobs:textures/entity/farseer/transmutation_table_overlay.png");
-    private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation("alexsmobs:textures/entity/farseer/transmutation_table_glow.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.parse("alexsmobs:textures/entity/farseer/transmutation_table.png");
+    private static final ResourceLocation OVERLAY = ResourceLocation.parse("alexsmobs:textures/entity/farseer/transmutation_table_overlay.png");
+    private static final ResourceLocation GLOW_TEXTURE = ResourceLocation.parse("alexsmobs:textures/entity/farseer/transmutation_table_glow.png");
     private static final ModelTransmutationTable MODEL = new ModelTransmutationTable(0F);
     private static final ModelTransmutationTable OVERLAY_MODEL = new ModelTransmutationTable(0.01F);
 

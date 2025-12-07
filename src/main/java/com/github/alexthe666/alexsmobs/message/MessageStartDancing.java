@@ -4,14 +4,25 @@ import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.IDancingMob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.PacketFlow;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
 
-public class MessageStartDancing {
+
+public class MessageStartDancing implements CustomPacketPayload {
+
+    public static final CustomPacketPayload.Type<MessageStartDancing> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "start_dancing"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageStartDancing> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageStartDancing::read
+    );
 
     public int entityID;
     public boolean dance;
@@ -26,25 +37,30 @@ public class MessageStartDancing {
     public MessageStartDancing() {
     }
 
-    public static MessageStartDancing read(FriendlyByteBuf buf) {
+    public static MessageStartDancing read(RegistryFriendlyByteBuf buf) {
         return new MessageStartDancing(buf.readInt(), buf.readBoolean(), buf.readBlockPos());
     }
 
-    public static void write(MessageStartDancing message, FriendlyByteBuf buf) {
+    public static void write(MessageStartDancing message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.entityID);
         buf.writeBoolean(message.dance);
         buf.writeBlockPos(message.jukeBox);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
         public Handler() {
         }
 
-        public static void handle(MessageStartDancing message, Supplier<NetworkEvent.Context> context) {
-            context.get().setPacketHandled(true);
-            context.get().enqueueWork(() -> {
-                Player player = context.get().getSender();
-                if(context.get().getDirection().getReceptionSide() == LogicalSide.CLIENT){
+        public static void handle(MessageStartDancing message, IPayloadContext context) {
+            
+            context.enqueueWork(() -> {
+                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                if(context.flow() == PacketFlow.CLIENTBOUND){
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
 

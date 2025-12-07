@@ -6,8 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import javax.annotation.Nullable;
 
@@ -33,7 +33,7 @@ public class ItemTabIcon extends ItemInventoryOnly {
     public static EntityType getEntityType(@Nullable CompoundTag tag) {
         if (tag != null && tag.contains("DisplayEntityType")) {
             String entityType = tag.getString("DisplayEntityType");
-           return ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(entityType));
+           return BuiltInRegistries.ENTITY_TYPE.getValue(ResourceLocation.tryParse(entityType));
         }
         return null;
     }
