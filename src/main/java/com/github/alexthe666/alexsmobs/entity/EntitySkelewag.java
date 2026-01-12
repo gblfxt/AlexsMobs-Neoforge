@@ -103,9 +103,9 @@ public class EntitySkelewag extends Monster implements IAnimatedEntity {
 
     }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(VARIANT, Integer.valueOf(0));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(VARIANT, Integer.valueOf(0));
     }
 
     public static AttributeSupplier.Builder bakeAttributes() {
@@ -209,7 +209,8 @@ public class EntitySkelewag extends Monster implements IAnimatedEntity {
         if (this.hasPassenger(passenger)) {
             passenger.setYBodyRot(this.yBodyRot);
             Vec3 vec = new Vec3(0, this.getBbHeight() * 0.4F, this.getBbWidth() * -0.2F).xRot(-this.getXRot() * Mth.DEG_TO_RAD).yRot(-this.getYRot() * Mth.DEG_TO_RAD);
-            passenger.setPos(this.getX() + vec.x, this.getY() + vec.y + passenger.getMyRidingOffset(), this.getZ() + vec.z);
+            // getMyRidingOffset() removed in 1.21, using 0 as default offset
+            passenger.setPos(this.getX() + vec.x, this.getY() + vec.y, this.getZ() + vec.z);
         }
     }
 
@@ -219,11 +220,11 @@ public class EntitySkelewag extends Monster implements IAnimatedEntity {
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn, @Nullable CompoundTag dataTag) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
         this.setVariant(this.getRandom().nextFloat() < 0.3F ? 1 : 0);
         if (this.random.nextFloat() < 0.2F) {
             Drowned drowned = EntityType.DROWNED.create(level());
-            drowned.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+            drowned.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
             drowned.copyPosition(this);
             drowned.startRiding(this);
             worldIn.addFreshEntityWithPassengers(drowned);
@@ -231,12 +232,13 @@ public class EntitySkelewag extends Monster implements IAnimatedEntity {
         if(reason == MobSpawnType.STRUCTURE){
             this.restrictTo(this.blockPosition(), 15);
         }
-        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn, dataTag);
+        return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
     }
 
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
+    // canBreatheUnderwater() is final in 1.21 - cannot override
+    // public boolean canBreatheUnderwater() {
+    //     return true;
+    // }
 
     @Override
     public int getAnimationTick() {

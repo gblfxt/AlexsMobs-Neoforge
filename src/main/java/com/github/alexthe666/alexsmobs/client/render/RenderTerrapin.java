@@ -4,12 +4,16 @@ import com.github.alexthe666.alexsmobs.client.model.ModelTerrapin;
 import com.github.alexthe666.alexsmobs.entity.EntityTerrapin;
 import com.github.alexthe666.alexsmobs.entity.util.TerrapinTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 
@@ -91,7 +95,8 @@ public class RenderTerrapin extends MobRenderer<EntityTerrapin, ModelTerrapin> {
                 float r = (float) (color >> 16 & 255) / 255.0F;
                 float g = (float) (color >> 8 & 255) / 255.0F;
                 float b = (float) (color & 255) / 255.0F;
-                renderColoredCutoutModel(getParentModel(), tex, matrixStackIn, buffer, packedLightIn, turtle, r, g, b);
+                VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(tex));
+                getParentModel().renderToBuffer(matrixStackIn, vertexConsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(turtle, 0.0F), FastColor.ARGB32.color(255, (int)(r * 255), (int)(g * 255), (int)(b * 255)));
             }
         }
     }

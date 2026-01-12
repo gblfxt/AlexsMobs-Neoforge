@@ -18,11 +18,12 @@ public class TendonWhipUtil {
 
     private static void sync(LivingEntity enchanted, CompoundTag tag) {
         CitadelEntityData.setCitadelTag(enchanted, tag);
-        if (!enchanted.level().isClientSide) {
-            Citadel.sendMSGToAll(new PropertiesMessage("CitadelTagUpdate", tag, enchanted.getId()));
-        } else {
-            Citadel.sendMSGToServer(new PropertiesMessage("CitadelTagUpdate", tag, enchanted.getId()));
-        }
+        // TODO: Port networking in 1.21
+        //if (!enchanted.level().isClientSide) {
+        //    Citadel.sendMSGToAll(new PropertiesMessage("CitadelTagUpdate", tag, enchanted.getId()));
+        //} else {
+        //    Citadel.sendMSGToServer(new PropertiesMessage("CitadelTagUpdate", tag, enchanted.getId()));
+        //}
     }
 
     public static void setLastTendon(LivingEntity entity, EntityTendonSegment tendon) {

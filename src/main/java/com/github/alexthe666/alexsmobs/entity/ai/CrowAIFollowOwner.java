@@ -14,6 +14,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
@@ -113,9 +114,10 @@ public class CrowAIFollowOwner extends Goal {
                     crow.getMoveControl().setWantedPosition(owner.getX(), owner.getY() + owner.getEyeHeight() + 0.2F, owner.getZ(), 0.7F);
                     if(crow.distanceTo(owner) < 2){
                         crow.startRiding(owner, true);
-                        if (!crow.level().isClientSide) {
-                            AlexsMobs.sendMSGToAll(new MessageCrowMountPlayer(crow.getId(), owner.getId()));
-                        }
+                        // TODO: Network system not yet fully ported to NeoForge 1.21.1
+                        // if (!crow.level().isClientSide) {
+                        //     AlexsMobs.sendMSGToAll(new MessageCrowMountPlayer(crow.getId(), owner.getId()));
+                        // }
                     }
                 }else{
                     Vec3 circlePos = getVultureCirclePos(owner.position());
@@ -171,7 +173,8 @@ public class CrowAIFollowOwner extends Goal {
     }
 
     private boolean isTeleportFriendlyBlock(BlockPos p_226329_1_) {
-        PathType lvt_2_1_ = WalkNodeEvaluator.getBlockPathTypeStatic(this.world, p_226329_1_.mutable());
+        PathfindingContext context = new PathfindingContext(this.crow.level(), this.crow);
+        PathType lvt_2_1_ = context.getPathTypeFromState(p_226329_1_.getX(), p_226329_1_.getY(), p_226329_1_.getZ());
         if (lvt_2_1_ != PathType.WALKABLE) {
             return false;
         } else {

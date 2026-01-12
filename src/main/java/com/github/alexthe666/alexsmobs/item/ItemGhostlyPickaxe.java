@@ -2,7 +2,9 @@ package com.github.alexthe666.alexsmobs.item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
@@ -24,12 +27,13 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class ItemGhostlyPickaxe extends PickaxeItem {
 
     public ItemGhostlyPickaxe(Properties props) {
-        super(Tiers.IRON, 1, -2.8F, props);
+        super(Tiers.IRON, props);
     }
 
     public static boolean shouldStoreInGhost(LivingEntity player, ItemStack stack){
@@ -53,9 +57,7 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
                     putItemInGhostInventoryOrDrop(user, stack, item);
                 });
                 state.spawnAfterBreak((ServerLevel)level, pos, stack, true);
-                int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, stack);
-                int silkTouchLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, stack);
-                int exp = state.getExpDrop((ServerLevel)level, level.random, pos, fortuneLevel, silkTouchLevel);
+                int exp = state.getExpDrop(level, pos, blockentity, user, stack);
                 if(exp > 0){
                     state.getBlock().popExperience((ServerLevel)level, pos, exp);
                 }
@@ -65,10 +67,17 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
     }
 
     private static void putItemInGhostInventoryOrDrop(LivingEntity user, ItemStack pickaxe, ItemStack item) {
-        CompoundTag compoundtag = pickaxe.getOrCreateTag();
+        CompoundTag compoundtag = pickaxe.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         SimpleContainer container = new SimpleContainer(9);
         if(compoundtag.contains("Items")){
-            container.fromTag(compoundtag.getList("Items", 10));
+            ListTag itemsList = compoundtag.getList("Items", 10);
+            for (int i = 0; i < itemsList.size(); i++) {
+                CompoundTag itemTag = itemsList.getCompound(i);
+                int slot = itemTag.getByte("Slot") & 255;
+                if (slot >= 0 && slot < container.getContainerSize()) {
+                    container.setItem(slot, ItemStack.parseOptional(user.level().registryAccess(), itemTag));
+                }
+            }
         }
         if(user instanceof Player){
             Player player = (Player) user;
@@ -76,8 +85,18 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
                 return;
             }else if(container.canAddItem(item)){
                 ItemStack leftover = container.addItem(item);
-                compoundtag.put("Items", container.createTag());
-                pickaxe.setTag(compoundtag);
+                ListTag itemsList = new ListTag();
+                for (int i = 0; i < container.getContainerSize(); i++) {
+                    ItemStack stackAt = container.getItem(i);
+                    if (!stackAt.isEmpty()) {
+                        CompoundTag itemTag = new CompoundTag();
+                        itemTag.putByte("Slot", (byte) i);
+                        stackAt.save(user.level().registryAccess(), itemTag);
+                        itemsList.add(itemTag);
+                    }
+                }
+                compoundtag.put("Items", itemsList);
+                pickaxe.set(DataComponents.CUSTOM_DATA, CustomData.of(compoundtag));
                 item = leftover;
 
             }
@@ -92,11 +111,18 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
         if(entity instanceof Player){
             Player player = (Player) entity;
             if(player.tickCount % 3 == 0){
-                CompoundTag compoundtag = stack.getOrCreateTag();
+                CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
                 SimpleContainer container = new SimpleContainer(9);
                 boolean flag = false;
                 if(compoundtag.contains("Items")){
-                    container.fromTag(compoundtag.getList("Items", 10));
+                    ListTag itemsList = compoundtag.getList("Items", 10);
+                    for (int j = 0; j < itemsList.size(); j++) {
+                        CompoundTag itemTag = itemsList.getCompound(j);
+                        int slot = itemTag.getByte("Slot") & 255;
+                        if (slot >= 0 && slot < container.getContainerSize()) {
+                            container.setItem(slot, ItemStack.parseOptional(level.registryAccess(), itemTag));
+                        }
+                    }
                 }
                 for(int slot = 0; slot < container.getContainerSize(); slot++) {
                     ItemStack stackAt = container.getItem(slot);
@@ -107,8 +133,18 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
                     }
                 }
                 if (flag) {
-                    compoundtag.put("Items", container.createTag());
-                    stack.setTag(compoundtag);
+                    ListTag itemsList = new ListTag();
+                    for (int j = 0; j < container.getContainerSize(); j++) {
+                        ItemStack stackAt = container.getItem(j);
+                        if (!stackAt.isEmpty()) {
+                            CompoundTag itemTag = new CompoundTag();
+                            itemTag.putByte("Slot", (byte) j);
+                            stackAt.save(level.registryAccess(), itemTag);
+                            itemsList.add(itemTag);
+                        }
+                    }
+                    compoundtag.put("Items", itemsList);
+                    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(compoundtag));
                 }
             }
         }
@@ -119,12 +155,20 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, worldIn, tooltip, flagIn);
-        CompoundTag compoundtag = stack.getTag();
-        if (compoundtag != null && compoundtag.contains("Items", 9)) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, tooltip, flagIn);
+        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag compoundtag = customData.copyTag();
+        if (compoundtag.contains("Items", 9)) {
             SimpleContainer container = new SimpleContainer(9);
-            container.fromTag(compoundtag.getList("Items", 10));
+            ListTag itemsList = compoundtag.getList("Items", 10);
+            for (int k = 0; k < itemsList.size(); k++) {
+                CompoundTag itemTag = itemsList.getCompound(k);
+                int slot = itemTag.getByte("Slot") & 255;
+                if (slot >= 0 && slot < container.getContainerSize()) {
+                    container.setItem(slot, ItemStack.parseOptional(context.registries(), itemTag));
+                }
+            }
             int i = 0;
             int j = 0;
 
@@ -148,10 +192,18 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
     }
 
     private void dropAllContents(Level level, Vec3 vec3, ItemStack pickaxe){
-        CompoundTag compoundtag = pickaxe.getTag();
-        if (compoundtag != null && compoundtag.contains("Items", 9)) {
+        CustomData customData = pickaxe.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        CompoundTag compoundtag = customData.copyTag();
+        if (compoundtag.contains("Items", 9)) {
             SimpleContainer container = new SimpleContainer(9);
-            container.fromTag(compoundtag.getList("Items", 10));
+            ListTag itemsList = compoundtag.getList("Items", 10);
+            for (int i = 0; i < itemsList.size(); i++) {
+                CompoundTag itemTag = itemsList.getCompound(i);
+                int slot = itemTag.getByte("Slot") & 255;
+                if (slot >= 0 && slot < container.getContainerSize()) {
+                    container.setItem(slot, ItemStack.parseOptional(level.registryAccess(), itemTag));
+                }
+            }
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
                 ItemStack itemstack = container.getItem(slot);
                 if (!itemstack.isEmpty()) {
@@ -161,8 +213,18 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
                     }
                 }
             }
-            compoundtag.put("Items", container.createTag());
-            pickaxe.setTag(compoundtag);
+            ListTag newItemsList = new ListTag();
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                ItemStack stackAt = container.getItem(i);
+                if (!stackAt.isEmpty()) {
+                    CompoundTag itemTag = new CompoundTag();
+                    itemTag.putByte("Slot", (byte) i);
+                    stackAt.save(level.registryAccess(), itemTag);
+                    newItemsList.add(itemTag);
+                }
+            }
+            compoundtag.put("Items", newItemsList);
+            pickaxe.set(DataComponents.CUSTOM_DATA, CustomData.of(compoundtag));
         }
     }
 
@@ -171,14 +233,6 @@ public class ItemGhostlyPickaxe extends PickaxeItem {
     }
 
     @Override
-    public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<T> onBroken) {
-        int i = super.damageItem(stack, amount, entity, onBroken);
-        if(i + stack.getDamageValue() >= stack.getMaxDamage() && entity != null){
-            dropAllContents(entity.level(), entity.position(), stack);
-        }
-        return i;
-    }
-
     public int getMaxDamage(ItemStack stack) {
         return 700;
     }

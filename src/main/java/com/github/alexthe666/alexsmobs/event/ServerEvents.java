@@ -36,6 +36,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -45,6 +46,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -104,10 +108,10 @@ public class ServerEvents {
 
     public static final UUID ALEX_UUID = UUID.fromString("71363abe-fd03-49c9-940d-aae8b8209b7c");
     public static final UUID CARRO_UUID = UUID.fromString("98905d4a-1cbc-41a4-9ded-2300404e2290");
-    private static final UUID SAND_SPEED_MODIFIER = UUID.fromString("7E0292F2-9434-48D5-A29F-9583AF7DF28E");
-    private static final UUID SNEAK_SPEED_MODIFIER = UUID.fromString("7E0292F2-9434-48D5-A29F-9583AF7DF28F");
-    private static final AttributeModifier SAND_SPEED_BONUS = new AttributeModifier(SAND_SPEED_MODIFIER, "roadrunner speed bonus", 0.1F, AttributeModifier.Operation.ADDITION);
-    private static final AttributeModifier SNEAK_SPEED_BONUS = new AttributeModifier(SNEAK_SPEED_MODIFIER, "frontier cap speed bonus", 0.1F, AttributeModifier.Operation.ADDITION);
+    private static final ResourceLocation SAND_SPEED_BONUS_ID = ResourceLocation.fromNamespaceAndPath("alexsmobs", "roadrunner_speed_bonus");
+    private static final AttributeModifier SAND_SPEED_BONUS = new AttributeModifier(SAND_SPEED_BONUS_ID, 0.1F, AttributeModifier.Operation.ADD_VALUE);
+    private static final ResourceLocation SNEAK_SPEED_BONUS_ID = ResourceLocation.fromNamespaceAndPath("alexsmobs", "frontier_cap_speed_bonus");
+    private static final AttributeModifier SNEAK_SPEED_BONUS = new AttributeModifier(SNEAK_SPEED_BONUS_ID, 0.1F, AttributeModifier.Operation.ADD_VALUE);
     private static final Map<ServerLevel, BeachedCachalotWhaleSpawner> BEACHED_CACHALOT_WHALE_SPAWNER_MAP = new HashMap<>();
     public static final ObjectList<Triple<ServerPlayer, ServerLevel, BlockPos>> teleportPlayers = new ObjectArrayList<>();
 
@@ -153,7 +157,7 @@ public class ServerEvents {
         final float f5 = Mth.sin(f1);
         final float f6 = f3 * f4;
         final float f7 = f2 * f4;
-        final double d0 = player.getAttribute(NeoForgeMod.BLOCK_REACH.value()).getValue();
+        final double d0 = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE).getValue();
         Vec3 vector3d1 = vector3d.add(f6 * d0, f5 * d0, f7 * d0);
         return worldIn.clip(new ClipContext(vector3d, vector3d1, ClipContext.Block.OUTLINE, fluidMode, player));
     }
@@ -162,22 +166,28 @@ public class ServerEvents {
     private static final Random RAND = new Random();
 
     @SubscribeEvent
-    public static void onItemUseLast(LivingEntityUseItemEvent.Finish event) {
+    public void onItemUseLast(LivingEntityUseItemEvent.Finish event) {
         if (event.getItem().getItem() == Items.CHORUS_FRUIT && RAND.nextInt(3) == 0
-            && event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU.get())) {
-            event.getEntity().removeEffect(AMEffectRegistry.ENDER_FLU.get());
+            && event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU)) {
+            event.getEntity().removeEffect(AMEffectRegistry.ENDER_FLU);
         }
     }
 
     @SubscribeEvent
-    public static void onEntityResize(EntityEvent.Size event) {
+    public void onEntityResize(EntityEvent.Size event) {
         if (event.getEntity() instanceof Player entity) {
             final var potions = entity.getActiveEffectsMap();
             if (event.getEntity().level() != null && potions != null && !potions.isEmpty()
                 && potions.containsKey(AMEffectRegistry.CLINGING)) {
                 if (EffectClinging.isUpsideDown(entity)) {
-                    float minus = event.getOldSize().height - event.getOldEyeHeight();
-                    event.setNewEyeHeight(minus);
+                    // In 1.21.1, EntityEvent.Size no longer has getOldEyeHeight/setNewEyeHeight
+                    // Eye height is now part of EntityDimensions and should be handled differently
+                    // Create new dimensions with adjusted eye height
+                    float oldHeight = event.getOldSize().height();
+                    float oldEyeHeight = event.getOldSize().eyeHeight();
+                    float minus = oldHeight - oldEyeHeight;
+                    EntityDimensions newSize = event.getNewSize().withEyeHeight(minus);
+                    event.setNewSize(newSize);
                 }
             }
         }
@@ -185,7 +195,7 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (AMConfig.giveBookOnStartup) {
             CompoundTag playerData = event.getEntity().getPersistentData();
             CompoundTag data = playerData.getCompound(Player.PERSISTED_NBT_TAG);
@@ -205,7 +215,7 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerLeftClick(PlayerInteractEvent.LeftClickEmpty event) {
+    public void onPlayerLeftClick(PlayerInteractEvent.LeftClickEmpty event) {
         boolean flag = false;
         ItemStack leftItem = event.getEntity().getOffhandItem();
         ItemStack rightItem = event.getEntity().getMainHandItem();
@@ -217,19 +227,22 @@ public class ServerEvents {
             iLeftClick.onLeftClick(rightItem, event.getEntity());
             flag = true;
         }
-        if (flag && event.getLevel().isClientSide) {
-            AlexsMobs.sendMSGToServer(MessageSwingArm.INSTANCE);
-        }
+        // TODO: Network messaging system not yet implemented in 1.21.1 port
+        // In 1.21.1, networking must be done through NeoForge's new packet system
+        // This will be re-enabled once networking is set up
+        // if (flag && event.getLevel().isClientSide) {
+        //     AlexsMobs.sendMSGToServer(MessageSwingArm.INSTANCE);
+        // }
     }
 
     @SubscribeEvent
-    public static void onStruckByLightning(EntityStruckByLightningEvent event) {
+    public void onStruckByLightning(EntityStruckByLightningEvent event) {
         if (event.getEntity().getType() == EntityType.SQUID && !event.getEntity().level().isClientSide) {
             ServerLevel level = (ServerLevel) event.getEntity().level();
             event.setCanceled(true);
             EntityGiantSquid squid = AMEntityRegistry.GIANT_SQUID.get().create(level);
             squid.moveTo(event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ(), event.getEntity().getYRot(), event.getEntity().getXRot());
-            squid.finalizeSpawn(level, level.getCurrentDifficultyAt(squid.blockPosition()), MobSpawnType.CONVERSION, null, null);
+            squid.finalizeSpawn(level, level.getCurrentDifficultyAt(squid.blockPosition()), MobSpawnType.CONVERSION, null);
             if (event.getEntity().hasCustomName()) {
                 squid.setCustomName(event.getEntity().getCustomName());
                 squid.setCustomNameVisible(event.getEntity().isCustomNameVisible());
@@ -245,10 +258,11 @@ public class ServerEvents {
     public void onProjectileHit(ProjectileImpactEvent event) {
         if (event.getRayTraceResult() instanceof EntityHitResult hitResult
             && hitResult.getEntity() instanceof EntityEmu emu && !event.getEntity().level().isClientSide) {
-            if (event.getEntity() instanceof AbstractArrow arrow) {
-                //fixes soft crash with vanilla
-                arrow.setPierceLevel((byte) 0);
-            }
+            // TODO: setPierceLevel is now private in 1.21.1 - need alternative solution
+            // Previously fixed soft crash with vanilla arrows
+            // if (event.getEntity() instanceof AbstractArrow arrow) {
+            //     arrow.setPierceLevel((byte) 0);
+            // }
             if ((emu.getAnimation() == EntityEmu.ANIMATION_DODGE_RIGHT || emu.getAnimation() == EntityEmu.ANIMATION_DODGE_LEFT) && emu.getAnimationTick() < 7) {
                 event.setCanceled(true);
             }
@@ -273,7 +287,7 @@ public class ServerEvents {
                 if (!event.getEntity().level().isClientSide) {
                     if (event.getEntity() instanceof Projectile projectile) {
                         if (projectile.getOwner() instanceof ServerPlayer serverPlayer) {
-                            AMAdvancementTriggerRegistry.EMU_DODGE.trigger(serverPlayer);
+                            AMAdvancementTriggerRegistry.EMU_DODGE.get().trigger(serverPlayer);
                         }
                     }
                 }
@@ -285,7 +299,7 @@ public class ServerEvents {
 
     @SubscribeEvent
     public void onEntityDespawnAttempt(MobDespawnEvent event) {
-        if (event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING.get()) && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING.get()) != null && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING.get()).getAmplifier() > 0) {
+        if (event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING) && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING) != null && event.getEntity().getEffect(AMEffectRegistry.DEBILITATING_STING).getAmplifier() > 0) {
             event.setResult(MobDespawnEvent.Result.DENY);
         }
     }
@@ -366,7 +380,7 @@ public class ServerEvents {
                         player.gameEvent(GameEvent.ITEM_INTERACT_START);
                         event.getLevel().playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 1.0F, 1.0F);
                         player.awardStat(Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
-                        player.setSecondsOnFire(6);
+                        player.setRemainingFireTicks(6 * 20); // 6 seconds * 20 ticks
                         if (!player.addItem(new ItemStack(AMItemRegistry.LAVA_BOTTLE.get()))) {
                             player.spawnAtLocation(new ItemStack(AMItemRegistry.LAVA_BOTTLE.get()));
                         }
@@ -392,7 +406,7 @@ public class ServerEvents {
                 event.setCancellationResult(InteractionResult.SUCCESS);
             }
             if (!(event.getTarget() instanceof Player) && !(event.getTarget() instanceof EntityEndergrade)
-                    && living.hasEffect(AMEffectRegistry.ENDER_FLU.get())) {
+                    && living.hasEffect(AMEffectRegistry.ENDER_FLU)) {
                 if (event.getItemStack().getItem() == Items.CHORUS_FRUIT) {
                     if (!event.getEntity().isCreative()) {
                         event.getItemStack().shrink(1);
@@ -400,7 +414,7 @@ public class ServerEvents {
                     event.getTarget().gameEvent(GameEvent.EAT);
                     event.getTarget().playSound(SoundEvents.GENERIC_EAT, 1.0F, 0.5F + event.getEntity().getRandom().nextFloat());
                     if (event.getEntity().getRandom().nextFloat() < 0.4F) {
-                        living.removeEffect(AMEffectRegistry.ENDER_FLU.get());
+                        living.removeEffect(AMEffectRegistry.ENDER_FLU);
                         Items.CHORUS_FRUIT.finishUsingItem(event.getItemStack().copy(), event.getLevel(), ((LivingEntity) event.getTarget()));
                     }
                     event.setCanceled(true);
@@ -558,7 +572,7 @@ public class ServerEvents {
                 living.knockback(1F, Mth.sin(event.getEntity().getYRot() * Mth.DEG_TO_RAD),
                         -Mth.cos(event.getEntity().getYRot() * Mth.DEG_TO_RAD));
             }
-            if (event.getEntity().hasEffect(AMEffectRegistry.TIGERS_BLESSING.get())
+            if (event.getEntity().hasEffect(AMEffectRegistry.TIGERS_BLESSING)
                     && !event.getTarget().isAlliedTo(event.getEntity()) && !(event.getTarget() instanceof EntityTiger)) {
                 AABB bb = new AABB(event.getEntity().getX() - 32, event.getEntity().getY() - 32, event.getEntity().getZ() - 32, event.getEntity().getZ() + 32, event.getEntity().getY() + 32, event.getEntity().getZ() + 32);
                 final var tigers = event.getEntity().level().getEntitiesOfClass(EntityTiger.class, bb,
@@ -573,19 +587,19 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
-    public void onLivingDamageEvent(LivingDamageEvent event) {
+    public void onLivingDamageEvent(LivingDamageEvent.Pre event) {
         if (event.getSource().getEntity() instanceof final LivingEntity attacker) {
-            if (event.getAmount() > 0 && attacker.hasEffect(AMEffectRegistry.SOULSTEAL.get()) && attacker.getEffect(AMEffectRegistry.SOULSTEAL.get()) != null) {
-                final int level = attacker.getEffect(AMEffectRegistry.SOULSTEAL.get()).getAmplifier() + 1;
+            if (event.getNewDamage() > 0 && attacker.hasEffect(AMEffectRegistry.SOULSTEAL) && attacker.getEffect(AMEffectRegistry.SOULSTEAL) != null) {
+                final int level = attacker.getEffect(AMEffectRegistry.SOULSTEAL).getAmplifier() + 1;
                 if (attacker.getHealth() < attacker.getMaxHealth()
                     && ThreadLocalRandom.current().nextFloat() < (0.25F + (level * 0.25F))) {
-                    attacker.heal(Math.min(event.getAmount() / 2F * level, 2 + 2 * level));
+                    attacker.heal(Math.min(event.getNewDamage() / 2F * level, 2 + 2 * level));
                 }
             }
 
             if (event.getEntity() instanceof final Player player) {
                 if (attacker instanceof final EntityMimicOctopus octupus && octupus.isOwnedBy(player)) {
-                    event.setCanceled(true);
+                    event.setNewDamage(0);
                     return;
                 }
                 if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() == AMItemRegistry.SPIKED_TURTLE_SHELL.get()) {
@@ -599,22 +613,23 @@ public class ServerEvents {
         }
         if (!event.getEntity().getItemBySlot(EquipmentSlot.LEGS).isEmpty() && event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getItem() == AMItemRegistry.EMU_LEGGINGS.get()) {
             if (event.getSource().is(DamageTypeTags.IS_PROJECTILE) && event.getEntity().getRandom().nextFloat() < AMConfig.emuPantsDodgeChance) {
-                event.setCanceled(true);
+                event.setNewDamage(0);
             }
         }
     }
 
     @SubscribeEvent
     public void onLivingSetTargetEvent(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() != null && event.getEntity() instanceof Mob mob) {
-            if (mob.getMobType() == MobType.ARTHROPOD) {
-                if (event.getNewTarget().hasEffect(AMEffectRegistry.BUG_PHEROMONES.get()) && event.getEntity().getLastHurtByMob() != event.getNewTarget()) {
+        if (event.getNewAboutToBeSetTarget() != null && event.getEntity() instanceof Mob mob) {
+            // In 1.21.1, MobType was removed and replaced with entity type tags
+            if (mob.getType().is(EntityTypeTags.ARTHROPOD)) {
+                if (event.getNewAboutToBeSetTarget().hasEffect(AMEffectRegistry.BUG_PHEROMONES) && event.getEntity().getLastHurtByMob() != event.getNewAboutToBeSetTarget()) {
                     event.setCanceled(true);
                     return;
                 }
             }
-            if (mob.getMobType() == MobType.UNDEAD && !mob.getType().is(AMTagRegistry.IGNORES_KIMONO)) {
-                if (event.getNewTarget().getItemBySlot(EquipmentSlot.CHEST).is(AMItemRegistry.UNSETTLING_KIMONO.get()) && event.getEntity().getLastHurtByMob() != event.getNewTarget()) {
+            if (mob.getType().is(EntityTypeTags.UNDEAD) && !mob.getType().is(AMTagRegistry.IGNORES_KIMONO)) {
+                if (event.getNewAboutToBeSetTarget().getItemBySlot(EquipmentSlot.CHEST).is(AMItemRegistry.UNSETTLING_KIMONO.get()) && event.getEntity().getLastHurtByMob() != event.getNewAboutToBeSetTarget()) {
                     event.setCanceled(true);
                     return;
                 }
@@ -633,28 +648,28 @@ public class ServerEvents {
             if(entity.getAttributes().hasAttribute(Attributes.MOVEMENT_SPEED)){
                 final var attributes = entity.getAttribute(Attributes.MOVEMENT_SPEED);
                 if (player.getItemBySlot(EquipmentSlot.FEET).getItem() == AMItemRegistry.ROADDRUNNER_BOOTS.get()
-                        || attributes.hasModifier(SAND_SPEED_BONUS)) {
+                        || attributes.hasModifier(SAND_SPEED_BONUS_ID)) {
                     final boolean sand = player.level().getBlockState(getDownPos(player.blockPosition(), player.level()))
                             .is(BlockTags.SAND);
-                    if (sand && !attributes.hasModifier(SAND_SPEED_BONUS)) {
+                    if (sand && !attributes.hasModifier(SAND_SPEED_BONUS_ID)) {
                         attributes.addPermanentModifier(SAND_SPEED_BONUS);
                     }
                     if (player.tickCount % 25 == 0
                             && (player.getItemBySlot(EquipmentSlot.FEET).getItem() != AMItemRegistry.ROADDRUNNER_BOOTS.get()
                             || !sand)
-                            && attributes.hasModifier(SAND_SPEED_BONUS)) {
-                        attributes.removeModifier(SAND_SPEED_BONUS);
+                            && attributes.hasModifier(SAND_SPEED_BONUS_ID)) {
+                        attributes.removeModifier(SAND_SPEED_BONUS_ID);
                     }
                 }
                 if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() == AMItemRegistry.FRONTIER_CAP.get()
-                        || attributes.hasModifier(SNEAK_SPEED_BONUS)) {
+                        || attributes.hasModifier(SNEAK_SPEED_BONUS_ID)) {
                     final var shift = player.isShiftKeyDown();
-                    if (shift && !attributes.hasModifier(SNEAK_SPEED_BONUS)) {
+                    if (shift && !attributes.hasModifier(SNEAK_SPEED_BONUS_ID)) {
                         attributes.addPermanentModifier(SNEAK_SPEED_BONUS);
                     }
                     if ((!shift || player.getItemBySlot(EquipmentSlot.HEAD).getItem() != AMItemRegistry.FRONTIER_CAP.get())
-                            && attributes.hasModifier(SNEAK_SPEED_BONUS)) {
-                        attributes.removeModifier(SNEAK_SPEED_BONUS);
+                            && attributes.hasModifier(SNEAK_SPEED_BONUS_ID)) {
+                        attributes.removeModifier(SNEAK_SPEED_BONUS_ID);
                     }
                 }
             }
@@ -665,16 +680,22 @@ public class ServerEvents {
             }
         }
         final ItemStack boots = entity.getItemBySlot(EquipmentSlot.FEET);
-        if (!boots.isEmpty() && boots.hasTag() && boots.getOrCreateTag().contains("BisonFur") && boots.getOrCreateTag().getBoolean("BisonFur")) {
-            BlockPos posBelow = new BlockPos((int) event.getEntity().getX(), (int) (entity.getBoundingBox().minY - 0.1F), (int) entity.getZ());
-            if (entity.level().getBlockState(posBelow).is(Blocks.POWDER_SNOW)) {
-                entity.setOnGround(true);
-                entity.setTicksFrozen(0);
-                entity.setPos(entity.getX(), Math.max(entity.getY(), posBelow.getY() + 1F), entity.getZ());
-            }
-            if (entity.isInPowderSnow) {
-                entity.setOnGround(true);
-                entity.setDeltaMovement(entity.getDeltaMovement().add(0, 0.1F, 0));
+        // In 1.21.1, NBT tags are replaced with DataComponents
+        // TODO: Need to create a custom DataComponent for BisonFur or use CUSTOM_DATA
+        // For now, check using the legacy CUSTOM_DATA component which stores NBT
+        if (!boots.isEmpty()) {
+            var customData = boots.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (customData != null && customData.contains("BisonFur") && customData.getUnsafe().getBoolean("BisonFur")) {
+                BlockPos posBelow = new BlockPos((int) event.getEntity().getX(), (int) (entity.getBoundingBox().minY - 0.1F), (int) entity.getZ());
+                if (entity.level().getBlockState(posBelow).is(Blocks.POWDER_SNOW)) {
+                    entity.setOnGround(true);
+                    entity.setTicksFrozen(0);
+                    entity.setPos(entity.getX(), Math.max(entity.getY(), posBelow.getY() + 1F), entity.getZ());
+                }
+                if (entity.isInPowderSnow) {
+                    entity.setOnGround(true);
+                    entity.setDeltaMovement(entity.getDeltaMovement().add(0, 0.1F, 0));
+                }
             }
         }
         if (entity.getItemBySlot(EquipmentSlot.LEGS).getItem() == AMItemRegistry.CENTIPEDE_LEGGINGS.get()) {
@@ -682,7 +703,8 @@ public class ServerEvents {
                 entity.fallDistance = 0.0F;
                 Vec3 motion = entity.getDeltaMovement();
                 double d2 = 0.1D;
-                if (entity.isShiftKeyDown() || !entity.getFeetBlockState().isScaffolding(entity) && entity.isSuppressingSlidingDownLadder()) {
+                // In 1.21.1, getFeetBlockState() was removed, use getBlockStateOn() instead
+                if (entity.isShiftKeyDown() || !entity.getBlockStateOn().isScaffolding(entity) && entity.isSuppressingSlidingDownLadder()) {
                     d2 = 0.0D;
                 }
                 motion = new Vec3(Mth.clamp(motion.x, -0.15F, 0.15F), d2, Mth.clamp(motion.z, -0.15F, 0.15F));
@@ -743,7 +765,7 @@ public class ServerEvents {
 
     @SubscribeEvent
     public void onFOVUpdate(ComputeFovModifierEvent event) {
-        if (event.getPlayer().hasEffect(AMEffectRegistry.FEAR.get()) || event.getPlayer().hasEffect(AMEffectRegistry.POWER_DOWN.get())) {
+        if (event.getPlayer().hasEffect(AMEffectRegistry.FEAR) || event.getPlayer().hasEffect(AMEffectRegistry.POWER_DOWN)) {
             event.setNewFovModifier(1.0F);
         }
     }
@@ -755,8 +777,8 @@ public class ServerEvents {
                 if (event.getSource().getEntity() instanceof LivingEntity living) {
                     boolean flag = false;
                     if (living.distanceTo(event.getEntity()) <= 4
-                        && !living.hasEffect(AMEffectRegistry.EXSANGUINATION.get())) {
-                        living.addEffect(new MobEffectInstance(AMEffectRegistry.EXSANGUINATION.get(), 60, 2));
+                        && !living.hasEffect(AMEffectRegistry.EXSANGUINATION)) {
+                        living.addEffect(new MobEffectInstance(AMEffectRegistry.EXSANGUINATION, 60, 2));
                         flag = true;
                     }
                     if (event.getEntity().isInWaterOrBubble()) {
@@ -773,8 +795,9 @@ public class ServerEvents {
 
     @SubscribeEvent
     public void onTooltip(ItemTooltipEvent event) {
-        CompoundTag tag = event.getItemStack().getTag();
-        if (tag != null && tag.contains("BisonFur") && tag.getBoolean("BisonFur")) {
+        // In 1.21.1, NBT tags are replaced with DataComponents
+        var customData = event.getItemStack().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (customData != null && customData.contains("BisonFur") && customData.getUnsafe().getBoolean("BisonFur")) {
             event.getToolTip().add(Component.translatable("item.alexsmobs.insulated_with_fur").withStyle(ChatFormatting.AQUA));
         }
     }

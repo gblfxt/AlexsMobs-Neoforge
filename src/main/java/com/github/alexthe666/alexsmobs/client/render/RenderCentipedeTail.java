@@ -24,7 +24,7 @@ public class RenderCentipedeTail extends MobRenderer<EntityCentipedeTail, Advanc
     }
 
     @Override
-    protected void setupRotations(EntityCentipedeTail entity, PoseStack stack, float pitchIn, float yawIn, float partialTickTime) {
+    protected void setupRotations(EntityCentipedeTail entity, PoseStack stack, float pitchIn, float yawIn, float partialTickTime, float scale) {
         float newYaw = entity.yHeadRot;
         if (this.isShaking(entity)) {
             newYaw += (float) (Math.cos((double) entity.tickCount * 3.25D) * Math.PI * (double) 0.4F);

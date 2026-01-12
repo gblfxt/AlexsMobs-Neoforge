@@ -63,7 +63,7 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
     private static final EntityDataAccessor<Float> PHAGE_SCALE = SynchedEntityData.defineId(EntityEnderiophage.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(EntityEnderiophage.class, EntityDataSerializers.INT);
     private static final Predicate<LivingEntity> ENDERGRADE_OR_INFECTED = (entity) -> {
-        return entity instanceof EntityEndergrade || entity.hasEffect(Holder.direct(AMEffectRegistry.ENDER_FLU.get()));
+        return entity instanceof EntityEndergrade || entity.hasEffect(AMEffectRegistry.ENDER_FLU);
     };
     public float prevPhagePitch;
     public float tentacleAngle;
@@ -243,26 +243,25 @@ public class EntityEnderiophage extends Animal implements Enemy, FlyingAnimal {
                                 this.gameEvent(GameEvent.EAT);
                                 this.playSound(SoundEvents.ENDER_EYE_DEATH, this.getSoundVolume(), this.getVoicePitch());
                                 this.heal(5);
-                                ((EnderMan) mount).addEffect(new MobEffectInstance(Holder.direct(MobEffects.BLINDNESS.value()), 400));
+                                ((EnderMan) mount).addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 400));
                                 this.fleeAfterStealTime = 400;
                                 this.setFlying(true);
                                 this.angryEnderman = (PathfinderMob) mount;
                             } else {
                                 if (random.nextInt(3) == 0) {
                                     if (!this.isMissingEye()) {
-                                        Holder<net.minecraft.world.effect.MobEffect> enderFluHolder = Holder.direct(AMEffectRegistry.ENDER_FLU.get());
-                                        if (target.getEffect(enderFluHolder) == null) {
-                                            target.addEffect(new MobEffectInstance(enderFluHolder, 12000));
+                                        if (target.getEffect(AMEffectRegistry.ENDER_FLU) == null) {
+                                            target.addEffect(new MobEffectInstance(AMEffectRegistry.ENDER_FLU, 12000));
                                         } else {
-                                            MobEffectInstance inst = target.getEffect(enderFluHolder);
+                                            MobEffectInstance inst = target.getEffect(AMEffectRegistry.ENDER_FLU);
                                             int duration = 12000;
                                             int level = 0;
                                             if (inst != null) {
                                                 duration = inst.getDuration();
                                                 level = inst.getAmplifier();
                                             }
-                                            target.removeEffect(enderFluHolder);
-                                            target.addEffect(new MobEffectInstance(enderFluHolder, duration, Math.min(level + 1, 4)));
+                                            target.removeEffect(AMEffectRegistry.ENDER_FLU);
+                                            target.addEffect(new MobEffectInstance(AMEffectRegistry.ENDER_FLU, duration, Math.min(level + 1, 4)));
                                         }
                                         this.heal(5);
                                         // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement

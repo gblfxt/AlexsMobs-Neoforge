@@ -220,7 +220,6 @@ public class ModelAnteater extends AdvancedEntityModel<EntityAnteater> {
         return ImmutableList.of(root, body, tail, head, left_ear, right_ear, left_arm, right_arm, left_leg, right_leg, left_claws, right_claws, snout, tongue1, tongue2);
     }
 
-    @Override
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha){
         if (this.young) {
             float f = 1.35F;

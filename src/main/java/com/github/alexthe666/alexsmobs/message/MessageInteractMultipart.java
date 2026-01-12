@@ -1,17 +1,23 @@
 package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageInteractMultipart implements CustomPacketPayload {
 
-
-public class MessageInteractMultipart {
+    public static final CustomPacketPayload.Type<MessageInteractMultipart> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "interact_multipart"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageInteractMultipart> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageInteractMultipart::read
+    );
 
     public boolean offhand;
     public int parent;
@@ -21,17 +27,21 @@ public class MessageInteractMultipart {
         this.offhand = offhand;
     }
 
-
     public MessageInteractMultipart() {
     }
 
-    public static MessageInteractMultipart read(FriendlyByteBuf buf) {
+    public static MessageInteractMultipart read(RegistryFriendlyByteBuf buf) {
         return new MessageInteractMultipart(buf.readInt(), buf.readBoolean());
     }
 
-    public static void write(MessageInteractMultipart message, FriendlyByteBuf buf) {
+    public static void write(MessageInteractMultipart message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.parent);
         buf.writeBoolean(message.offhand);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -39,12 +49,8 @@ public class MessageInteractMultipart {
         }
 
         public static void handle(MessageInteractMultipart message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
-                if (context.flow() == PacketFlow.CLIENTBOUND) {
-                    player = AlexsMobs.PROXY.getClientSidePlayer();
-                }
+                Player player = context.player();
 
                 if (player != null) {
                     if (player.level() != null) {

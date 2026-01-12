@@ -27,7 +27,7 @@ public class TileEntityEndPirateShipWheel extends BlockEntity {
 
     @OnlyIn(Dist.CLIENT)
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.offset(-2, -2, -2), worldPosition.offset(2, 2, 2));
+        return new AABB(worldPosition.getCenter().add(-2, -2, -2), worldPosition.getCenter().add(2, 2, 2));
     }
 
     public void tick() {

@@ -544,7 +544,7 @@ public class EntityElephant extends TamableAnimal implements ITargetsDroppedItem
                 this.gameEvent(GameEvent.ENTITY_INTERACT);
                 this.playSound(SoundEvents.LLAMA_SWAG.value(), 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
                 if(!this.level().isClientSide && player instanceof ServerPlayer serverPlayer){
-                    AMAdvancementTriggerRegistry.ELEPHANT_SWAG.trigger(serverPlayer);
+                    AMAdvancementTriggerRegistry.ELEPHANT_SWAG.get().trigger(serverPlayer);
                 }
                 stack.shrink(1);
                 this.setColor(color);

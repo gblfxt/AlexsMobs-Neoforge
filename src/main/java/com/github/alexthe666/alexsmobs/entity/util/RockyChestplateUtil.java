@@ -29,11 +29,12 @@ public class RockyChestplateUtil {
             lassoedTag.putInt(ROCKY_ROLL_TIMESTAMP, roller.tickCount);
         }
         CitadelEntityData.setCitadelTag(roller, lassoedTag);
-        if (!roller.level().isClientSide) {
-            Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, roller.getId()));
-        }else{
-            Citadel.sendMSGToServer(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, roller.getId()));
-        }
+        // TODO: Port networking in 1.21
+        //if (!roller.level().isClientSide) {
+        //    Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, roller.getId()));
+        //}else{
+        //    Citadel.sendMSGToServer(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, roller.getId()));
+        //}
     }
 
     public static int getRollingTicksLeft(LivingEntity entity) {
@@ -111,7 +112,8 @@ public class RockyChestplateUtil {
         }
         if (!roller.level().isClientSide && update) {
             CitadelEntityData.setCitadelTag(roller, tag);
-            Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", tag, roller.getId()));
+            // TODO: Port networking in 1.21
+            //Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", tag, roller.getId()));
         }
     }
 

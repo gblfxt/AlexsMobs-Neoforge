@@ -31,9 +31,9 @@ public class RenderSugarGlider extends MobRenderer<EntitySugarGlider, ModelSugar
     }
 
     @Override
-    protected void setupRotations(EntitySugarGlider entityLiving, PoseStack matrixStackIn, float ageInTicks, float rotationYaw, float partialTicks) {
+    protected void setupRotations(EntitySugarGlider entityLiving, PoseStack matrixStackIn, float ageInTicks, float rotationYaw, float partialTicks, float scale) {
         if(entityLiving.isPassenger()){
-            super.setupRotations(entityLiving, matrixStackIn, ageInTicks, rotationYaw, partialTicks);
+            super.setupRotations(entityLiving, matrixStackIn, ageInTicks, rotationYaw, partialTicks, scale);
             return;
         }
         if (this.isShaking(entityLiving)) {

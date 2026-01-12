@@ -1,15 +1,22 @@
 package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageSendVisualFlagFromServer implements CustomPacketPayload {
 
-
-public class MessageSendVisualFlagFromServer {
+    public static final CustomPacketPayload.Type<MessageSendVisualFlagFromServer> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "send_visual_flag_from_server"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageSendVisualFlagFromServer> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageSendVisualFlagFromServer::read
+    );
 
     public int entityID;
     public int flag;
@@ -22,13 +29,18 @@ public class MessageSendVisualFlagFromServer {
     public MessageSendVisualFlagFromServer() {
     }
 
-    public static MessageSendVisualFlagFromServer read(FriendlyByteBuf buf) {
+    public static MessageSendVisualFlagFromServer read(RegistryFriendlyByteBuf buf) {
         return new MessageSendVisualFlagFromServer(buf.readInt(), buf.readInt());
     }
 
-    public static void write(MessageSendVisualFlagFromServer message, FriendlyByteBuf buf) {
+    public static void write(MessageSendVisualFlagFromServer message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.entityID);
         buf.writeInt(message.flag);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -36,12 +48,8 @@ public class MessageSendVisualFlagFromServer {
         }
 
         public static void handle(MessageSendVisualFlagFromServer message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
-                if(context.flow() == PacketFlow.CLIENTBOUND){
-                    player = AlexsMobs.PROXY.getClientSidePlayer();
-                }
+                Player player = AlexsMobs.PROXY.getClientSidePlayer();
 
                 if (player != null) {
                     if (player.level() != null) {

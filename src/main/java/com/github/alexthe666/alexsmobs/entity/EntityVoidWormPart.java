@@ -322,7 +322,7 @@ public class EntityVoidWormPart extends LivingEntity implements IHurtableMultipa
                 worm2.resetWormScales();
                 if (!this.level().isClientSide) {
                     if (cause != null && cause.getEntity() instanceof ServerPlayer) {
-                        AMAdvancementTriggerRegistry.VOID_WORM_SPLIT.trigger((ServerPlayer) cause.getEntity());
+                        AMAdvancementTriggerRegistry.VOID_WORM_SPLIT.get().trigger((ServerPlayer) cause.getEntity());
                     }
                 }
             }

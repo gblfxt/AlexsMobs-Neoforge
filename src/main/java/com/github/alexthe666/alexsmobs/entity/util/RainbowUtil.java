@@ -3,9 +3,6 @@ package com.github.alexthe666.alexsmobs.entity.util;
 import com.github.alexthe666.alexsmobs.config.AMConfig;
 import com.github.alexthe666.alexsmobs.item.ItemRainbowJelly;
 import com.github.alexthe666.alexsmobs.misc.AMSimplexNoise;
-import com.github.alexthe666.citadel.Citadel;
-import com.github.alexthe666.citadel.server.entity.CitadelEntityData;
-import com.github.alexthe666.citadel.server.message.PropertiesMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,20 +16,16 @@ public class RainbowUtil {
     private static final String RAINBOW_TYPE = "RainbowTypeAlexsMobs";
 
     public static void setRainbowType(LivingEntity fabulous, int type) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(fabulous);
-        tag.putInt(RAINBOW_TYPE, type);
-        CitadelEntityData.setCitadelTag(fabulous, tag);
-        if (!fabulous.level().isClientSide) {
-            Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", tag, fabulous.getId()));
-        }else{
-            Citadel.sendMSGToServer(new PropertiesMessage("CitadelPatreonConfig", tag, fabulous.getId()));
-        }
+        // Use entity's persistent data directly instead of Citadel
+        CompoundTag persistentData = fabulous.getPersistentData();
+        persistentData.putInt(RAINBOW_TYPE, type);
     }
 
     public static int getRainbowType(LivingEntity entity) {
-        CompoundTag lassoedTag = CitadelEntityData.getOrCreateCitadelTag(entity);
-        if (lassoedTag.contains(RAINBOW_TYPE)) {
-            return lassoedTag.getInt(RAINBOW_TYPE);
+        // Use entity's persistent data directly instead of Citadel
+        CompoundTag persistentData = entity.getPersistentData();
+        if (persistentData.contains(RAINBOW_TYPE)) {
+            return persistentData.getInt(RAINBOW_TYPE);
         }
         return 0;
     }

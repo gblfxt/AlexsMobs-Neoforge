@@ -312,7 +312,7 @@ public class EntityMantisShrimp extends TamableAnimal implements ISemiAquatic, I
                 }
             }
         }
-        if(this.hasEffect(net.minecraft.core.Holder.direct(MobEffects.LEVITATION.value()))){
+        if(this.hasEffect(MobEffects.LEVITATION)){
             this.setDeltaMovement(this.getDeltaMovement().multiply(1F, 0.5F, 1F));
         }
     }

@@ -115,15 +115,15 @@ public class EntityPotoo extends Animal implements IFalconry {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(FLYING, false);
-        this.entityData.define(PERCHING, false);
-        this.entityData.define(PERCH_POS, Optional.empty());
-        this.entityData.define(PERCH_DIRECTION, Direction.NORTH);
-        this.entityData.define(SLEEPING, false);
-        this.entityData.define(MOUTH_TICK, 0);
-        this.entityData.define(TEMP_BRIGHTNESS, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FLYING, false);
+        builder.define(PERCHING, false);
+        builder.define(PERCH_POS, Optional.empty());
+        builder.define(PERCH_DIRECTION, Direction.NORTH);
+        builder.define(SLEEPING, false);
+        builder.define(MOUTH_TICK, 0);
+        builder.define(TEMP_BRIGHTNESS, 0);
     }
 
     public boolean isSleeping() {
@@ -237,13 +237,15 @@ public class EntityPotoo extends Animal implements IFalconry {
                 if (j > 40) {
                     this.openMouth(30);
                     this.playSound(AMSoundRegistry.POTOO_CALL.get());
-                    this.gameEvent(GameEvent.ENTITY_ROAR);
+                    // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement
+                    // this.gameEvent(GameEvent.ENTITY_ROAR);
                 }
             } else if (getEyeScale(10, 1.0F) < 7) {
                 if (j > 300 && j % 300 == 0 && random.nextInt(4) == 0) {
                     this.openMouth(30);
                     this.playSound(AMSoundRegistry.POTOO_CALL.get());
-                    this.gameEvent(GameEvent.ENTITY_ROAR);
+                    // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement
+                    // this.gameEvent(GameEvent.ENTITY_ROAR);
                 }
             }
         }
@@ -456,9 +458,10 @@ public class EntityPotoo extends Animal implements IFalconry {
             boardingCooldown = 30;
             this.ejectPassengers();
             this.startRiding(player, true);
-            if (!this.level().isClientSide) {
-                AlexsMobs.sendMSGToAll(new MessageMosquitoMountPlayer(this.getId(), player.getId()));
-            }
+            // Network message sending handled differently in 1.21
+            // if (!this.level().isClientSide) {
+            //     AlexsMobs.sendMSGToAll(new MessageMosquitoMountPlayer(this.getId(), player.getId()));
+            // }
             return InteractionResult.SUCCESS;
         } else {
             return type;

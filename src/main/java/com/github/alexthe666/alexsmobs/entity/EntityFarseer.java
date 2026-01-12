@@ -1,11 +1,9 @@
 package com.github.alexthe666.alexsmobs.entity;
 
-import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.client.particle.AMParticleRegistry;
 import com.github.alexthe666.alexsmobs.config.AMConfig;
 import com.github.alexthe666.alexsmobs.entity.ai.EntityAINearestTarget3D;
 import com.github.alexthe666.alexsmobs.entity.util.Maths;
-import com.github.alexthe666.alexsmobs.message.MessageSendVisualFlagFromServer;
 import com.github.alexthe666.alexsmobs.misc.AMDamageTypes;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import com.github.alexthe666.citadel.animation.Animation;
@@ -103,10 +101,10 @@ public class EntityFarseer extends Monster implements IAnimatedEntity {
     protected void checkFallDamage(double y, boolean onGroundIn, BlockState state, BlockPos pos) {
     }
 
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return dimensions.height * 0.7F;
-    }
+    // 1.21: getStandingEyeHeight is now final, cannot override. Eye height is handled differently.
+    // protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+    //     return dimensions.height() * 0.7F;
+    // }
 
     @Override
     protected PathNavigation createNavigation(Level level) {
@@ -159,14 +157,15 @@ public class EntityFarseer extends Monster implements IAnimatedEntity {
         return !AMConfig.restrictFarseerSpawns || iServerWorld.getWorldBorder().getDistanceToBorder(pos.getX(), pos.getZ()) < AMConfig.farseerBorderSpawnDistance;
     }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(HAS_EMERGED, false);
-        this.entityData.define(MELEEING, false);
-        this.entityData.define(ANGRY, false);
-        this.entityData.define(LASER_ENTITY_ID, -1);
-        this.entityData.define(LASER_ATTACK_LVL, 0);
-        this.entityData.define(LASER_DISTANCE, 0F);
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HAS_EMERGED, false);
+        builder.define(MELEEING, false);
+        builder.define(ANGRY, false);
+        builder.define(LASER_ENTITY_ID, -1);
+        builder.define(LASER_ATTACK_LVL, 0);
+        builder.define(LASER_DISTANCE, 0F);
     }
 
     public boolean isAngry() {
@@ -636,9 +635,8 @@ public class EntityFarseer extends Monster implements IAnimatedEntity {
                         laserUseTime = 0;
                         if (canLaserHit) {
                             float healthTenth = target.getMaxHealth() * 0.1F;
-                            if(target.hurt(AMDamageTypes.causeFarseerDamage(EntityFarseer.this), random.nextInt(2) + Math.max(6, healthTenth)) && !target.isAlive()){
-                                AlexsMobs.sendMSGToAll(new MessageSendVisualFlagFromServer(target.getId(), 87));
-                            }
+                            // 1.21: Networking system changed, visual effect messaging needs to be reimplemented
+                            target.hurt(AMDamageTypes.causeFarseerDamage(EntityFarseer.this), random.nextInt(2) + Math.max(6, healthTenth));
                             timeSinceLastSuccessfulAttack = 0;
                         }
                         if (lasersShot++ > 5) {

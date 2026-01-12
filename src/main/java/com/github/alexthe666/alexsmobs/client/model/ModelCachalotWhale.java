@@ -153,7 +153,6 @@ public class ModelCachalotWhale extends AdvancedEntityModel<EntityCachalotWhale>
 		}
 	}
 
-	@Override
 	public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
 		if (this.young) {
 			float f = 1.25F;

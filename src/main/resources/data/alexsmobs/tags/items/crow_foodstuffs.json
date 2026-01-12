@@ -1,10 +1,9 @@
 {
   "replace": false,
   "values": [
-    "#forge:eggs",
+    "#c:eggs",
     "minecraft:sugar",
-    "#forge:seeds",
-    "#alexsmobs:crow_breedables",
+    "#c:seeds",
     "#alexsmobs:crow_breedables"
   ]
 }

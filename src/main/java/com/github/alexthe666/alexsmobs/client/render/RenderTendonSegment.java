@@ -87,7 +87,7 @@ public class RenderTendonSegment extends EntityRenderer<EntityTendonSegment> {
                 float rotY = (float) (Mth.atan2(to.x, to.z) * (double) Mth.RAD_TO_DEG);
                 float rotX = (float) (-(Mth.atan2(to.y, to.horizontalDistance()) * (double) Mth.RAD_TO_DEG));
                 CLAW_MODEL.setAttributes(rotX, rotY, 1 - progress);
-                CLAW_MODEL.renderToBuffer(poseStack, clawConsumer, getLightColor(entity, to.add(x, y, z)), OverlayTexture.NO_OVERLAY, 1, 1F, 1, 1F);
+                CLAW_MODEL.renderToBuffer(poseStack, clawConsumer, getLightColor(entity, to.add(x, y, z)), OverlayTexture.NO_OVERLAY, -1);
                 poseStack.popPose();
             }
         }

@@ -4,15 +4,22 @@ import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityBaldEagle;
 import com.github.alexthe666.alexsmobs.entity.EntityCrimsonMosquito;
 import com.github.alexthe666.alexsmobs.entity.EntityEnderiophage;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageMosquitoDismount implements CustomPacketPayload {
 
-
-public class MessageMosquitoDismount {
+    public static final CustomPacketPayload.Type<MessageMosquitoDismount> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "mosquito_dismount"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageMosquitoDismount> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageMosquitoDismount::read
+    );
 
     public int rider;
     public int mount;
@@ -25,13 +32,18 @@ public class MessageMosquitoDismount {
     public MessageMosquitoDismount() {
     }
 
-    public static MessageMosquitoDismount read(FriendlyByteBuf buf) {
+    public static MessageMosquitoDismount read(RegistryFriendlyByteBuf buf) {
         return new MessageMosquitoDismount(buf.readInt(), buf.readInt());
     }
 
-    public static void write(MessageMosquitoDismount message, FriendlyByteBuf buf) {
+    public static void write(MessageMosquitoDismount message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.rider);
         buf.writeInt(message.mount);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -39,9 +51,8 @@ public class MessageMosquitoDismount {
         }
 
         public static void handle(MessageMosquitoDismount message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                Player player = context.player();
                 if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }

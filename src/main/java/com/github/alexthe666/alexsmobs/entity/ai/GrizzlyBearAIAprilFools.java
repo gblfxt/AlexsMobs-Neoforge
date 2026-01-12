@@ -3,13 +3,12 @@ package com.github.alexthe666.alexsmobs.entity.ai;
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.effect.AMEffectRegistry;
 import com.github.alexthe666.alexsmobs.entity.EntityGrizzlyBear;
-import com.github.alexthe666.alexsmobs.message.MessageSendVisualFlagFromServer;
 import com.github.alexthe666.alexsmobs.misc.AMDamageTypes;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
+import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.gameevent.GameEvent;
 
 import java.util.EnumSet;
 
@@ -34,7 +33,7 @@ public class GrizzlyBearAIAprilFools extends Goal {
         if(!bear.isBaby() && AlexsMobs.isAprilFools() && runDelay-- <= 0 && bear.getRandom().nextInt(30) == 0){
             runDelay = 400 + bear.getRandom().nextInt(350);
             Player nearestPlayer = bear.level().getNearestPlayer(bear.getX(), bear.getY(), bear.getZ(), maxDistance, entity -> {
-                return bear.hasLineOfSight(entity) &&(!(entity instanceof Player) || !((Player) entity).hasEffect(AMEffectRegistry.POWER_DOWN.get()));
+                return bear.hasLineOfSight(entity) &&(!(entity instanceof Player) || !((Player) entity).hasEffect(AMEffectRegistry.POWER_DOWN));
             });
             if(nearestPlayer != null){
                 target = nearestPlayer;
@@ -63,7 +62,8 @@ public class GrizzlyBearAIAprilFools extends Goal {
             if(bear.getAprilFoolsFlag() == 5){
                 leapTimer++;
                 if(leapTimer == 7){
-                    AlexsMobs.sendMSGToAll(new MessageSendVisualFlagFromServer(target.getId(), 87));
+                    // TODO: MessageSendVisualFlagFromServer needs to implement CustomPacketPayload before this can be used
+                    // PacketDistributor.sendToAllPlayers(new MessageSendVisualFlagFromServer(target.getId(), 87));
                 }
                 if(leapTimer >= 10){
                     bear.setAprilFoolsFlag(0);
@@ -78,7 +78,7 @@ public class GrizzlyBearAIAprilFools extends Goal {
                 }
             }else if(bear.getAprilFoolsFlag() < 4) {
                 if(powerOutTimer == 0){
-                    target.addEffect(new MobEffectInstance(AMEffectRegistry.POWER_DOWN.get(), 2 * (maxMusicBoxTime + 100), 0, false, false, true));
+                    target.addEffect(new MobEffectInstance(AMEffectRegistry.POWER_DOWN, 2 * (maxMusicBoxTime + 100), 0, false, false, true));
                 }
                 powerOutTimer++;
                 if (powerOutTimer >= 60) {
@@ -96,7 +96,8 @@ public class GrizzlyBearAIAprilFools extends Goal {
                     if(bear.getAprilFoolsFlag() != 5){
                         bear.level().broadcastEntityEvent(bear, (byte) 68);
                         bear.setAprilFoolsFlag(5);
-                        bear.gameEvent(GameEvent.ENTITY_ROAR);
+                        // TODO: GameEvent.ENTITY_ROAR removed in 1.21 - need to find replacement
+                        // bear.gameEvent(GameEvent.ENTITY_ROAR);
                         bear.playSound(AMSoundRegistry.APRIL_FOOLS_SCREAM.get(), 3, 1);
                         musicBoxTimer = 0;
                     }

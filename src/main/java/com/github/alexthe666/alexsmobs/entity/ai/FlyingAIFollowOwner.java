@@ -11,6 +11,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 import java.util.EnumSet;
@@ -145,7 +146,8 @@ public class FlyingAIFollowOwner extends Goal {
             BlockPos blockpos = pos.subtract(this.tameable.blockPosition());
             return this.world.noCollision(this.tameable, this.tameable.getBoundingBox().move(blockpos));
         }
-        PathType pathnodetype = WalkNodeEvaluator.getBlockPathTypeStatic(this.world, pos.mutable());
+        PathfindingContext context = new PathfindingContext(this.tameable.level(), this.tameable);
+        PathType pathnodetype = context.getPathTypeFromState(pos.getX(), pos.getY(), pos.getZ());
         if (pathnodetype != PathType.WALKABLE) {
             return false;
         } else {

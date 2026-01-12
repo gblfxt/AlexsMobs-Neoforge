@@ -7,6 +7,7 @@ import com.github.alexthe666.alexsmobs.misc.AMBlockPos;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import com.github.alexthe666.alexsmobs.misc.AMTagRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -114,10 +116,6 @@ public class EntityMudskipper extends TamableAnimal implements IFollower, ISemiA
         return !worldIn.getBlockState(pos).isSuffocating(worldIn, pos);
     }
 
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(0, new SitWhenOrderedToGoal(this));
@@ -156,15 +154,15 @@ public class EntityMudskipper extends TamableAnimal implements IFollower, ISemiA
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DISPLAYING, false);
-        this.entityData.define(FROM_BUCKET, false);
-        this.entityData.define(DISPLAY_ANGLE, 0F);
-        this.entityData.define(DISPLAYER_UUID, Optional.empty());
-        this.entityData.define(MOUTH_TICKS, 0);
-        this.entityData.define(COMMAND, 0);
-        this.entityData.define(SITTING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DISPLAYING, false);
+        builder.define(FROM_BUCKET, false);
+        builder.define(DISPLAY_ANGLE, 0F);
+        builder.define(DISPLAYER_UUID, Optional.empty());
+        builder.define(MOUTH_TICKS, 0);
+        builder.define(COMMAND, 0);
+        builder.define(SITTING, false);
     }
 
     public static AttributeSupplier.Builder bakeAttributes() {
@@ -399,7 +397,7 @@ public class EntityMudskipper extends TamableAnimal implements IFollower, ISemiA
     public ItemStack getBucketItemStack() {
         ItemStack stack = new ItemStack(AMItemRegistry.MUDSKIPPER_BUCKET.get());
         if (this.hasCustomName()) {
-            stack.setHoverName(this.getCustomName());
+            stack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
         return stack;
     }
@@ -407,18 +405,27 @@ public class EntityMudskipper extends TamableAnimal implements IFollower, ISemiA
     @Override
     public void saveToBucketTag(@Nonnull ItemStack bucket) {
         if (this.hasCustomName()) {
-            bucket.setHoverName(this.getCustomName());
+            bucket.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
-        CompoundTag platTag = new CompoundTag();
-        this.addAdditionalSaveData(platTag);
-        CompoundTag compound = bucket.getOrCreateTag();
-        compound.put("MudskipperData", platTag);
+        Bucketable.saveDefaultDataToBucketTag(this, bucket);
+        CompoundTag compoundnbt = new CompoundTag();
+        compoundnbt.putInt("DisplayCooldown", this.displayCooldown);
+        compoundnbt.putInt("MudskipperCommand", this.getCommand());
+        compoundnbt.putBoolean("MudskipperSitting", this.isOrderedToSit());
+        bucket.set(DataComponents.BUCKET_ENTITY_DATA, CustomData.of(compoundnbt));
     }
 
     @Override
     public void loadFromBucketTag(@Nonnull CompoundTag compound) {
-        if (compound.contains("MudskipperData")) {
-            this.readAdditionalSaveData(compound.getCompound("MudskipperData"));
+        Bucketable.loadDefaultDataFromBucketTag(this, compound);
+        if (compound.contains("DisplayCooldown")) {
+            this.displayCooldown = compound.getInt("DisplayCooldown");
+        }
+        if (compound.contains("MudskipperCommand")) {
+            this.setCommand(compound.getInt("MudskipperCommand"));
+        }
+        if (compound.contains("MudskipperSitting")) {
+            this.setOrderedToSit(compound.getBoolean("MudskipperSitting"));
         }
     }
 

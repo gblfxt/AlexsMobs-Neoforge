@@ -47,7 +47,14 @@ public class LavaVisionFluidRenderer extends LiquidBlockRenderer {
     public void tesselate(BlockAndTintGetter lightReaderIn, BlockPos posIn, VertexConsumer vertexBuilderIn, BlockState blockstateIn, FluidState fluidStateIn) {
         try {
             if (fluidStateIn.is(FluidTags.LAVA)) {
-                TextureAtlasSprite[] atextureatlassprite = net.neoforged.neoforge.client.ForgeHooksClient.getFluidSprites(lightReaderIn, posIn, fluidStateIn);
+                // In 1.21.1, fluid sprites are accessed differently
+                net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions fluidExtensions = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluidStateIn);
+                net.minecraft.client.renderer.texture.TextureAtlas atlas = net.minecraft.client.Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+                TextureAtlasSprite[] atextureatlassprite = new TextureAtlasSprite[]{
+                    atlas.getSprite(fluidExtensions.getStillTexture(fluidStateIn, lightReaderIn, posIn)),
+                    atlas.getSprite(fluidExtensions.getFlowingTexture(fluidStateIn, lightReaderIn, posIn)),
+                    fluidExtensions.getOverlayTexture(fluidStateIn, lightReaderIn, posIn) != null ? atlas.getSprite(fluidExtensions.getOverlayTexture(fluidStateIn, lightReaderIn, posIn)) : null
+                };
                 final int i = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluidStateIn).getTintColor(fluidStateIn, lightReaderIn, posIn);
                 final float alpha = (float) AMConfig.lavaOpacity;
                 final float f = (float)(i >> 16 & 255) / 255.0F;
@@ -120,11 +127,11 @@ public class LavaVisionFluidRenderer extends LiquidBlockRenderer {
                         float f25;
                         if (vec3.x == 0.0D && vec3.z == 0.0D) {
                             TextureAtlasSprite textureatlassprite1 = atextureatlassprite[0];
-                            f18 = textureatlassprite1.getU(0.0D);
-                            f22 = textureatlassprite1.getV(0.0D);
+                            f18 = (float) textureatlassprite1.getU(0.0F);
+                            f22 = (float) textureatlassprite1.getV(0.0F);
                             f19 = f18;
-                            f23 = textureatlassprite1.getV(16.0D);
-                            f20 = textureatlassprite1.getU(16.0D);
+                            f23 = (float) textureatlassprite1.getV(16.0F);
+                            f20 = (float) textureatlassprite1.getU(16.0F);
                             f24 = f23;
                             f21 = f20;
                             f25 = f22;
@@ -133,14 +140,14 @@ public class LavaVisionFluidRenderer extends LiquidBlockRenderer {
                             float f26 = (float)Mth.atan2(vec3.z, vec3.x) - Mth.HALF_PI;
                             float f27 = Mth.sin(f26) * 0.25F;
                             float f28 = Mth.cos(f26) * 0.25F;
-                            f18 = textureatlassprite.getU((double)(8.0F + (-f28 - f27) * 16.0F));
-                            f22 = textureatlassprite.getV((double)(8.0F + (-f28 + f27) * 16.0F));
-                            f19 = textureatlassprite.getU((double)(8.0F + (-f28 + f27) * 16.0F));
-                            f23 = textureatlassprite.getV((double)(8.0F + (f28 + f27) * 16.0F));
-                            f20 = textureatlassprite.getU((double)(8.0F + (f28 + f27) * 16.0F));
-                            f24 = textureatlassprite.getV((double)(8.0F + (f28 - f27) * 16.0F));
-                            f21 = textureatlassprite.getU((double)(8.0F + (f28 - f27) * 16.0F));
-                            f25 = textureatlassprite.getV((double)(8.0F + (-f28 - f27) * 16.0F));
+                            f18 = (float) textureatlassprite.getU((float)(8.0F + (-f28 - f27) * 16.0F));
+                            f22 = (float) textureatlassprite.getV((float)(8.0F + (-f28 + f27) * 16.0F));
+                            f19 = (float) textureatlassprite.getU((float)(8.0F + (-f28 + f27) * 16.0F));
+                            f23 = (float) textureatlassprite.getV((float)(8.0F + (f28 + f27) * 16.0F));
+                            f20 = (float) textureatlassprite.getU((float)(8.0F + (f28 + f27) * 16.0F));
+                            f24 = (float) textureatlassprite.getV((float)(8.0F + (f28 - f27) * 16.0F));
+                            f21 = (float) textureatlassprite.getU((float)(8.0F + (f28 - f27) * 16.0F));
+                            f25 = (float) textureatlassprite.getV((float)(8.0F + (-f28 - f27) * 16.0F));
                         }
 
                         float f49 = (f18 + f19 + f20 + f21) / 4.0F;
@@ -247,11 +254,11 @@ public class LavaVisionFluidRenderer extends LiquidBlockRenderer {
                                 }
                             }
 
-                            float f54 = textureatlassprite2.getU(0.0D);
-                            float f55 = textureatlassprite2.getU(8.0D);
-                            float f33 = textureatlassprite2.getV((double)((1.0F - f44) * 16.0F * 0.5F));
-                            float f34 = textureatlassprite2.getV((double)((1.0F - f45) * 16.0F * 0.5F));
-                            float f35 = textureatlassprite2.getV(8.0D);
+                            float f54 = (float) textureatlassprite2.getU(0.0F);
+                            float f55 = (float) textureatlassprite2.getU(8.0F);
+                            float f33 = (float) textureatlassprite2.getV((float)((1.0F - f44) * 16.0F * 0.5F));
+                            float f34 = (float) textureatlassprite2.getV((float)((1.0F - f45) * 16.0F * 0.5F));
+                            float f35 = (float) textureatlassprite2.getV(8.0F);
                             float f36 = direction.getAxis() == Direction.Axis.Z ? f5 : f6;
                             float f37 = f4 * f36 * f;
                             float f38 = f4 * f36 * f1;
@@ -280,7 +287,7 @@ public class LavaVisionFluidRenderer extends LiquidBlockRenderer {
     }
 
     private void vertexVanilla(VertexConsumer vertexBuilderIn, double x, double y, double z, float red, float green, float blue, float alpha, float u, float v, int packedLight) {
-        vertexBuilderIn.vertex(x, y, z).color(red, green, blue, alpha).uv(u, v).uv2(packedLight).normal(0.0F, 1.0F, 0.0F).endVertex();
+        vertexBuilderIn.addVertex((float) x, (float) y, (float) z).setColor(red, green, blue, alpha).setUv(u, v).setLight(packedLight).setNormal(0.0F, 1.0F, 0.0F);
     }
 
     private int getCombinedAverageLight(BlockAndTintGetter lightReaderIn, BlockPos posIn) {

@@ -48,7 +48,7 @@ public class AMModelLayers {
     }
 
     private static ModelLayerLocation createLocation(String model, String layer) {
-        return new ModelLayerLocation(ResourceLocation.parse("alexsmobs", model), layer);
+        return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("alexsmobs", model), layer);
     }
 
 

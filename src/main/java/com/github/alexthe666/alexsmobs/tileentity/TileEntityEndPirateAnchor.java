@@ -44,7 +44,7 @@ public class TileEntityEndPirateAnchor extends BlockEntity {
 
     @OnlyIn(Dist.CLIENT)
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition.offset(-1, 0, -1), worldPosition.offset(1, 3, 1));
+        return new AABB(worldPosition.getCenter().add(-1, 0, -1), worldPosition.getCenter().add(1, 3, 1));
     }
 
     public static List<BlockPos> getValidBBPositions(boolean eastOrWest){

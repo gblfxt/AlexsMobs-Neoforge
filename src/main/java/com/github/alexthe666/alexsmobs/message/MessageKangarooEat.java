@@ -2,19 +2,24 @@ package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityKangaroo;
-import com.github.alexthe666.citadel.server.message.PacketBufferUtils;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageKangarooEat implements CustomPacketPayload {
 
-
-public class MessageKangarooEat {
+    public static final CustomPacketPayload.Type<MessageKangarooEat> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "kangaroo_eat"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageKangarooEat> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageKangarooEat::read
+    );
 
     public int kangaroo;
     public ItemStack stack;
@@ -27,13 +32,18 @@ public class MessageKangarooEat {
     public MessageKangarooEat() {
     }
 
-    public static MessageKangarooEat read(FriendlyByteBuf buf) {
-        return new MessageKangarooEat(buf.readInt(), PacketBufferUtils.readItemStack(buf));
+    public static MessageKangarooEat read(RegistryFriendlyByteBuf buf) {
+        return new MessageKangarooEat(buf.readInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
     }
 
-    public static void write(MessageKangarooEat message, FriendlyByteBuf buf) {
+    public static void write(MessageKangarooEat message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.kangaroo);
-        PacketBufferUtils.writeItemStack(buf, message.stack);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, message.stack);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -41,12 +51,8 @@ public class MessageKangarooEat {
         }
 
         public static void handle(MessageKangarooEat message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
-                if (context.flow() == PacketFlow.CLIENTBOUND) {
-                    player = AlexsMobs.PROXY.getClientSidePlayer();
-                }
+                Player player = AlexsMobs.PROXY.getClientSidePlayer();
 
                 if (player != null) {
                     if (player.level() != null) {

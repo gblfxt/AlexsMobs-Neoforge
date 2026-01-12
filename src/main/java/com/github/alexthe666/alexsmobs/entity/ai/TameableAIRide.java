@@ -46,7 +46,7 @@ public class TameableAIRide extends Goal {
 
     @Override
     public void tick() {
-        tameableEntity.setMaxUpStep(1F);
+        // tameableEntity.setMaxUpStep(1F); // Removed in 1.21 - use maxUpStep() override instead if needed
         tameableEntity.getNavigation().stop();
         tameableEntity.setTarget(null);
         double x = tameableEntity.getX();

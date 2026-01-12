@@ -24,11 +24,12 @@ public class FlyingFishBootsUtil {
         lassoedTag.putInt(BOOST_TICKS, ticks);
 
         CitadelEntityData.setCitadelTag(entity, lassoedTag);
-        if (!entity.level().isClientSide) {
-            Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, entity.getId()));
-        }else{
-            Citadel.sendMSGToServer(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, entity.getId()));
-        }
+        // TODO: Port networking in 1.21
+        //if (!entity.level().isClientSide) {
+        //    Citadel.sendMSGToAll(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, entity.getId()));
+        //}else{
+        //    Citadel.sendMSGToServer(new PropertiesMessage("CitadelPatreonConfig", lassoedTag, entity.getId()));
+        //}
     }
 
     public static int getBoostTicks(LivingEntity entity) {
@@ -46,7 +47,8 @@ public class FlyingFishBootsUtil {
     public static void tickFlyingFishBoots(LivingEntity fishy) {
         int boostTime = getBoostTicks(fishy);
         if(boostTime <= 15 && fishy.isInWaterOrBubble() && !fishy.onGround()){
-            if(fishy.getFluidHeight(FluidTags.WATER) < 0.4F && fishy.jumping &&( !(fishy instanceof Player) || !((Player) fishy).getAbilities().flying)){
+            // Note: fishy.jumping is protected in 1.21, using getDeltaMovement().y > 0 to detect upward movement instead
+            if(fishy.getFluidHeight(FluidTags.WATER) < 0.4F && fishy.getDeltaMovement().y > 0 &&( !(fishy instanceof Player) || !((Player) fishy).getAbilities().flying)){
                 final RandomSource rand = fishy.getRandom();
                 boostTime = MIN_BOOST_TIME;
                 Vec3 forward = new Vec3(0, 0.0F, 0.5F + rand.nextFloat() * 1.2F).xRot(-fishy.getXRot() * Mth.DEG_TO_RAD).yRot(-fishy.getYHeadRot() * Mth.DEG_TO_RAD);

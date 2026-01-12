@@ -12,7 +12,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 
 import java.util.EnumSet;
 
@@ -131,7 +131,8 @@ public class TameableAIFollowOwnerWater extends Goal {
     }
 
     private boolean isTeleportFriendlyBlock(BlockPos pos) {
-        PathType blockPathType = WalkNodeEvaluator.getBlockPathTypeStatic(this.world, pos.mutable());
+        PathfindingContext context = new PathfindingContext(this.tameable.level(), this.tameable);
+        PathType blockPathType = context.getPathTypeFromState(pos.getX(), pos.getY(), pos.getZ());
         if (world.getFluidState(pos).is(FluidTags.WATER) || !world.getFluidState(pos).is(FluidTags.WATER) && world.getFluidState(pos.below()).is(FluidTags.WATER)) {
             return true;
         }

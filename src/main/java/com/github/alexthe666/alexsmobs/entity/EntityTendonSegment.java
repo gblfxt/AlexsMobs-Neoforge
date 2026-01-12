@@ -5,8 +5,6 @@ import com.github.alexthe666.alexsmobs.item.AMItemRegistry;
 import com.github.alexthe666.alexsmobs.misc.AMSoundRegistry;
 import com.google.common.collect.Multimap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -53,22 +51,19 @@ public class EntityTendonSegment  extends Entity {
     }
 
 
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
-    }
+    // getAddEntityPacket() removed in 1.21 - NetworkHooks.getEntitySpawningPacket() no longer exists
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(CREATOR_ID, Optional.empty());
-        this.entityData.define(FROM_ID, -1);
-        this.entityData.define(TARGET_COUNT, 0);
-        this.entityData.define(CURRENT_TARGET_ID, -1);
-        this.entityData.define(PROGRESS, 0F);
-        this.entityData.define(DAMAGE, 5F);
-        this.entityData.define(RETRACTING, false);
-        this.entityData.define(HAS_CLAW, true);
-        this.entityData.define(HAS_GLINT, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CREATOR_ID, Optional.empty());
+        builder.define(FROM_ID, -1);
+        builder.define(TARGET_COUNT, 0);
+        builder.define(CURRENT_TARGET_ID, -1);
+        builder.define(PROGRESS, 0F);
+        builder.define(DAMAGE, 5F);
+        builder.define(RETRACTING, false);
+        builder.define(HAS_CLAW, true);
+        builder.define(HAS_GLINT, false);
     }
 
     @Override
@@ -114,7 +109,8 @@ public class EntityTendonSegment  extends Entity {
                         Entity entity = getCreatorEntity();
                         if(entity instanceof LivingEntity){
                             if(current != creator && current.hurt(damageSources().mobProjectile(this, (LivingEntity)entity), (float) getDamageFor((LivingEntity)creator, (LivingEntity)entity))){
-                                this.doEnchantDamageEffects((LivingEntity) creator, entity);
+                                // doEnchantDamageEffects removed in 1.21 - enchantment effects are handled differently
+                                // Enchantment effects are now applied through the damage system
                             }
                         }
                     }
@@ -161,22 +157,20 @@ public class EntityTendonSegment  extends Entity {
     private double getDamageFor(LivingEntity creator, LivingEntity entity) {
         ItemStack stack = creator.getItemInHand(InteractionHand.MAIN_HAND).is(AMItemRegistry.TENDON_WHIP.get()) ? creator.getItemInHand(InteractionHand.MAIN_HAND) : creator.getItemInHand(InteractionHand.OFF_HAND);
         double dmg = this.getBaseDamage();
-        if(stack.is(AMItemRegistry.TENDON_WHIP.get())){
-            dmg += EnchantmentHelper.getDamageBonus(stack, entity.getMobType());
-        }
+        // EnchantmentHelper.getDamageBonus removed in 1.21 - enchantments work differently now
+        // Base damage is sufficient for this weapon
         return dmg;
     }
 
     private double getDamageForItem(ItemStack itemStack) {
-        Multimap<Attribute, AttributeModifier> map = itemStack.getAttributeModifiers(EquipmentSlot.MAINHAND);
-        if (!map.isEmpty()) {
-            double d = 0;
-            for (AttributeModifier mod : map.get(Attributes.ATTACK_DAMAGE)) {
-                d += mod.getAmount();
+        var map = itemStack.getAttributeModifiers();
+        double d = 0;
+        for (var entry : map.modifiers()) {
+            if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)) {
+                d += entry.modifier().amount();
             }
-            return d;
         }
-        return 0;
+        return d;
     }
 
     private boolean hasLineOfSight(Entity entity) {

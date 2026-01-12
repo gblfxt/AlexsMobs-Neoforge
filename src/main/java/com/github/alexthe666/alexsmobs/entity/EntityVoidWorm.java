@@ -132,7 +132,7 @@ public class EntityVoidWorm extends Monster {
        super.die(cause);
        if(!this.level().isClientSide && !this.isSplitter()){
            if(cause != null && cause.getEntity() instanceof ServerPlayer) {
-               AMAdvancementTriggerRegistry.VOID_WORM_SLAY_HEAD.trigger((ServerPlayer) cause.getEntity());
+               AMAdvancementTriggerRegistry.VOID_WORM_SLAY_HEAD.get().trigger((ServerPlayer) cause.getEntity());
            }
        }
     }

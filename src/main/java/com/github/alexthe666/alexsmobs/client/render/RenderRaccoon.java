@@ -35,6 +35,15 @@ public class RenderRaccoon extends MobRenderer<EntityRaccoon, ModelRaccoon> {
         return entity.isRigby() ? TEXTURE_RIGBY : TEXTURE;
     }
 
+    private static float[] getColorArray(DyeColor color) {
+        // In 1.21.1, we need to extract RGB from the texture/map color
+        int mapColor = color.getMapColor().col;
+        float r = (float)((mapColor >> 16) & 255) / 255.0F;
+        float g = (float)((mapColor >> 8) & 255) / 255.0F;
+        float b = (float)(mapColor & 255) / 255.0F;
+        return new float[]{r, g, b};
+    }
+
     private static class BandanaLayer extends RenderLayer<EntityRaccoon, ModelRaccoon> {
         public BandanaLayer(RenderRaccoon renderRaccoon) {
             super(renderRaccoon);
@@ -51,13 +60,13 @@ public class RenderRaccoon extends MobRenderer<EntityRaccoon, ModelRaccoon> {
                     int lvt_17_1_ = lvt_15_1_ % lvt_16_1_;
                     int lvt_18_1_ = (lvt_15_1_ + 1) % lvt_16_1_;
                     float lvt_19_1_ = ((float)(raccoon.tickCount % 25) + p_225628_7_) / 25.0F;
-                    float[] lvt_20_1_ = Sheep.getColorArray(DyeColor.byId(lvt_17_1_));
-                    float[] lvt_21_1_ = Sheep.getColorArray(DyeColor.byId(lvt_18_1_));
+                    float[] lvt_20_1_ = getColorArray(DyeColor.byId(lvt_17_1_));
+                    float[] lvt_21_1_ = getColorArray(DyeColor.byId(lvt_18_1_));
                     lvt_11_2_ = lvt_20_1_[0] * (1.0F - lvt_19_1_) + lvt_21_1_[0] * lvt_19_1_;
                     lvt_12_2_ = lvt_20_1_[1] * (1.0F - lvt_19_1_) + lvt_21_1_[1] * lvt_19_1_;
                     lvt_13_2_ = lvt_20_1_[2] * (1.0F - lvt_19_1_) + lvt_21_1_[2] * lvt_19_1_;
                 } else {
-                    float[] lvt_14_2_ = Sheep.getColorArray(raccoon.getColor());
+                    float[] lvt_14_2_ = getColorArray(raccoon.getColor());
                     lvt_11_2_ = lvt_14_2_[0];
                     lvt_12_2_ = lvt_14_2_[1];
                     lvt_13_2_ = lvt_14_2_[2];

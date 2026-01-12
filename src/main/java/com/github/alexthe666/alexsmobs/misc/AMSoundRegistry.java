@@ -442,6 +442,6 @@ public class AMSoundRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> END_PIRATE_DOOR = createSoundEvent("end_pirate_door");
     
     private static DeferredHolder<SoundEvent, SoundEvent> createSoundEvent(final String soundName) {
-        return DEF_REG.register(soundName, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.parse(AlexsMobs.MODID, soundName)));
+        return DEF_REG.register(soundName, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, soundName)));
     }
 }

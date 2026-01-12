@@ -2,7 +2,6 @@ package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.inventory.MenuTransmutationTable;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,7 +16,7 @@ public class MessageTransmuteFromMenu implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MessageTransmuteFromMenu> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "transmute_from_menu"));
 
-    public static final StreamCodec<FriendlyByteBuf, MessageTransmuteFromMenu> STREAM_CODEC = StreamCodec.of(
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageTransmuteFromMenu> STREAM_CODEC = StreamCodec.of(
         (buf, message) -> write(message, buf),
         MessageTransmuteFromMenu::read
     );
@@ -33,11 +32,11 @@ public class MessageTransmuteFromMenu implements CustomPacketPayload {
     public MessageTransmuteFromMenu() {
     }
 
-    public static MessageTransmuteFromMenu read(FriendlyByteBuf buf) {
+    public static MessageTransmuteFromMenu read(RegistryFriendlyByteBuf buf) {
         return new MessageTransmuteFromMenu(buf.readInt(), buf.readInt());
     }
 
-    public static void write(MessageTransmuteFromMenu message, FriendlyByteBuf buf) {
+    public static void write(MessageTransmuteFromMenu message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.playerId);
         buf.writeInt(message.choice);
     }

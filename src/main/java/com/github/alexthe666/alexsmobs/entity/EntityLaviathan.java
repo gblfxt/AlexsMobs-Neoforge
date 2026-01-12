@@ -725,7 +725,7 @@ public class EntityLaviathan extends Animal implements ISemiAquatic, IHerdPanic 
         if (this.isVehicle() && !this.level().isClientSide && tickCount % 40 == 0 && this.getPassengers().size() > 3) {
             for (Entity entity : this.getPassengers()) {
                 if (entity instanceof ServerPlayer) {
-                    AMAdvancementTriggerRegistry.LAVIATHAN_FOUR_PASSENGERS.trigger((ServerPlayer) entity);
+                    AMAdvancementTriggerRegistry.LAVIATHAN_FOUR_PASSENGERS.get().trigger((ServerPlayer) entity);
                 }
             }
         }

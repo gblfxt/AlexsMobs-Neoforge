@@ -167,7 +167,7 @@ public class TileEntityTransmutationTable  extends BlockEntity {
         playerToData.put(player.getUUID(), data);
         totalTransmuteCount += from.getCount();
         if(player instanceof ServerPlayer && totalTransmuteCount >= 1000){
-            AMAdvancementTriggerRegistry.TRANSMUTE_1000_ITEMS.trigger((ServerPlayer)player);
+            AMAdvancementTriggerRegistry.TRANSMUTE_1000_ITEMS.get().trigger((ServerPlayer)player);
         }
         setRerollPlayerUUID(player.getUUID());
     }

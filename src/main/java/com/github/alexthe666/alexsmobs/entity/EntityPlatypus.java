@@ -204,7 +204,7 @@ public class EntityPlatypus extends Animal implements ISemiAquatic, ITargetsDrop
         boolean prev = super.hurt(source, amount);
         if(prev && source.getDirectEntity() instanceof LivingEntity){
             LivingEntity entity = (LivingEntity)source.getDirectEntity();
-            entity.addEffect(new MobEffectInstance(net.minecraft.core.Holder.direct(MobEffects.POISON.value()), 100));
+            entity.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
         }
         return prev;
     }

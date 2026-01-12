@@ -154,7 +154,7 @@ public class ModelLaviathan extends AdvancedEntityModel<EntityLaviathan> {
                                 @Override
     public void setupAnim(EntityLaviathan entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float hh1 = entity.prevHeadHeight;
         float hh2 = entity.getHeadHeight();
         float rawHeadHeight = (hh1 + (hh2 - hh1) * partialTick) / 3F;
@@ -218,7 +218,6 @@ public class ModelLaviathan extends AdvancedEntityModel<EntityLaviathan> {
         return ImmutableList.of(root, body, leftArm, rightArm, leftLeg, rightLeg, tail, neck, neck2, head, bottom_jaw, top_jaw, shell, vent1, vent2, vent3, vent4);
     }
 
-    @Override
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
         if (this.young) {
             float f = 1.45F;

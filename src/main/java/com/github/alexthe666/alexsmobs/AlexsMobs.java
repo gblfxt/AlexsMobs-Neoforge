@@ -20,17 +20,17 @@ import com.github.alexthe666.alexsmobs.world.AMLeafcutterAntBiomeModifier;
 import com.github.alexthe666.alexsmobs.world.AMMobSpawnBiomeModifier;
 import com.github.alexthe666.alexsmobs.world.AMMobSpawnStructureModifier;
 import com.mojang.serialization.MapCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.StructureModifier;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -42,8 +42,11 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLLoader;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.function.Supplier;
 
 @Mod(AlexsMobs.MODID)
 public class AlexsMobs {
@@ -54,9 +57,9 @@ public class AlexsMobs {
     private static boolean isHalloween = false;
 
     public AlexsMobs(IEventBus modBus, ModContainer modContainer) {
-        // Create proxy based on dist
-        if (FMLEnvironment.dist.isClient()) {
-            PROXY = new ClientProxy();
+        // Create proxy based on dist - use Supplier to avoid class loading on server
+        if (FMLLoader.getDist() == Dist.CLIENT) {
+            PROXY = createClientProxy();
         } else {
             PROXY = new CommonProxy();
         }
@@ -75,15 +78,16 @@ public class AlexsMobs {
         AMFeatureRegistry.DEF_REG.register(modBus);
         AMSoundRegistry.DEF_REG.register(modBus);
         AMParticleRegistry.DEF_REG.register(modBus);
-        AMPaintingRegistry.DEF_REG.register(modBus);
+        // AMPaintingRegistry - Paintings are now data-driven in 1.21, using JSON datapacks
         AMEffectRegistry.EFFECT_DEF_REG.register(modBus);
         AMEffectRegistry.POTION_DEF_REG.register(modBus);
-        AMEnchantmentRegistry.DEF_REG.register(modBus);
+        // AMEnchantmentRegistry - Enchantments are now data-driven in 1.21, no registration needed
         AMMenuRegistry.DEF_REG.register(modBus);
         AMRecipeRegistry.DEF_REG.register(modBus);
         AMLootRegistry.DEF_REG.register(modBus);
         AMBannerRegistry.DEF_REG.register(modBus);
         AMCreativeTabRegistry.DEF_REG.register(modBus);
+        AMAdvancementTriggerRegistry.DEF_REG.register(modBus);
 
         final DeferredRegister<MapCodec<? extends BiomeModifier>> biomeModifiers = DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, AlexsMobs.MODID);
         biomeModifiers.register(modBus);
@@ -97,7 +101,6 @@ public class AlexsMobs {
         modContainer.registerConfig(ModConfig.Type.COMMON, ConfigHolder.COMMON_SPEC, "alexsmobs.toml");
 
         PROXY.init();
-        NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new ServerEvents());
 
         Calendar calendar = Calendar.getInstance();
@@ -122,7 +125,6 @@ public class AlexsMobs {
         AMModelLayers.register(event);
     }
 
-    @SubscribeEvent
     public void onModConfigEvent(final ModConfigEvent event) {
         final ModConfig config = event.getConfig();
         // Rebake the configs when they change
@@ -143,6 +145,25 @@ public class AlexsMobs {
 
     private void setupClient(FMLClientSetupEvent event) {
         event.enqueueWork(PROXY::clientInit);
+    }
+
+    // Separate method to isolate ClientProxy class loading - only called on client dist
+    @net.neoforged.api.distmarker.OnlyIn(Dist.CLIENT)
+    private static CommonProxy createClientProxy() {
+        return new ClientProxy();
+    }
+
+    // Network helper methods
+    public static <MSG extends CustomPacketPayload> void sendMSGToServer(MSG message) {
+        PacketDistributor.sendToServer(message);
+    }
+
+    public static <MSG extends CustomPacketPayload> void sendMSGToAll(MSG message) {
+        PacketDistributor.sendToAllPlayers(message);
+    }
+
+    public static <MSG extends CustomPacketPayload> void sendNonLocal(MSG msg, ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, msg);
     }
 
 }

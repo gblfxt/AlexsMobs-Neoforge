@@ -3,6 +3,7 @@ package com.github.alexthe666.alexsmobs.entity.ai;
 import com.github.alexthe666.alexsmobs.entity.EntityPlatypus;
 import com.github.alexthe666.alexsmobs.misc.AMTagRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -25,8 +26,8 @@ import java.util.List;
 
 public class PlatypusAIDigForItems extends Goal {
 
-    public static final ResourceLocation PLATYPUS_REWARD = ResourceLocation.parse("alexsmobs", "gameplay/platypus_reward");
-    public static final ResourceLocation PLATYPUS_REWARD_CHARGED = ResourceLocation.parse("alexsmobs", "gameplay/platypus_supercharged_reward");
+    public static final ResourceKey<LootTable> PLATYPUS_REWARD = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("alexsmobs", "gameplay/platypus_reward"));
+    public static final ResourceKey<LootTable> PLATYPUS_REWARD_CHARGED = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("alexsmobs", "gameplay/platypus_supercharged_reward"));
     private EntityPlatypus platypus;
     private BlockPos digPos;
     private int generatePosCooldown = 0;
@@ -38,7 +39,7 @@ public class PlatypusAIDigForItems extends Goal {
     }
 
     private static List<ItemStack> getItemStacks(EntityPlatypus platypus) {
-        LootTable loottable = platypus.level().getServer().getLootData().getLootTable(platypus.superCharged ? PLATYPUS_REWARD_CHARGED : PLATYPUS_REWARD);
+        LootTable loottable = platypus.level().getServer().reloadableRegistries().getLootTable(platypus.superCharged ? PLATYPUS_REWARD_CHARGED : PLATYPUS_REWARD);
         return loottable.getRandomItems((new LootParams.Builder((ServerLevel) platypus.level())).withParameter(LootContextParams.THIS_ENTITY, platypus).create(LootContextParamSets.PIGLIN_BARTER));
     }
 

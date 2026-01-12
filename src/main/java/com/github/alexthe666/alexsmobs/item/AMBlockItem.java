@@ -1,6 +1,7 @@
 package com.github.alexthe666.alexsmobs.item;
 
 import com.github.alexthe666.alexsmobs.block.AMBlockRegistry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.tags.DamageTypeTags;
@@ -11,6 +12,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -37,20 +39,25 @@ public class AMBlockItem extends BlockItem implements CustomTabBehavior {
         return !(blockSupplier.get() instanceof ShulkerBoxBlock);
     }
 
-    public void onDestroyed(ItemEntity p_150700_) {
+    @Override
+    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
         if (this.blockSupplier.get() instanceof ShulkerBoxBlock) {
-            ItemStack itemstack = p_150700_.getItem();
-            CompoundTag compoundtag = getBlockEntityData(itemstack);
-            if (compoundtag != null && compoundtag.contains("Items", 9)) {
-                ListTag listtag = compoundtag.getList("Items", 10);
-                ItemUtils.onContainerDestroyed(p_150700_, listtag.stream().map(CompoundTag.class::cast).map(ItemStack::of));
+            ItemStack itemstack = itemEntity.getItem();
+            CustomData customData = itemstack.get(DataComponents.BLOCK_ENTITY_DATA);
+            if (customData != null) {
+                CompoundTag compoundtag = customData.copyTag();
+                if (compoundtag.contains("Items", 9)) {
+                    ListTag listtag = compoundtag.getList("Items", 10);
+                    ItemUtils.onContainerDestroyed(itemEntity, listtag.stream().map(CompoundTag.class::cast).map(tag -> ItemStack.parseOptional(itemEntity.level().registryAccess(), tag)).toList());
+                }
             }
         }
     }
 
 
-    public boolean canBeHurtBy(DamageSource damage) {
-        return super.canBeHurtBy(damage) && (this != AMBlockRegistry.TRANSMUTATION_TABLE.get().asItem() || !damage.is(DamageTypeTags.IS_EXPLOSION));
+    @Override
+    public boolean canBeHurtBy(ItemStack stack, DamageSource damage) {
+        return (this != AMBlockRegistry.TRANSMUTATION_TABLE.get().asItem() || !damage.is(DamageTypeTags.IS_EXPLOSION));
     }
 
     @Override

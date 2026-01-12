@@ -2,15 +2,22 @@ package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityBaldEagle;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageUpdateEagleControls implements CustomPacketPayload {
 
-
-public class MessageUpdateEagleControls {
+    public static final CustomPacketPayload.Type<MessageUpdateEagleControls> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "update_eagle_controls"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageUpdateEagleControls> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageUpdateEagleControls::read
+    );
 
     public int eagleId;
     public float rotationYaw;
@@ -29,11 +36,11 @@ public class MessageUpdateEagleControls {
     public MessageUpdateEagleControls() {
     }
 
-    public static MessageUpdateEagleControls read(FriendlyByteBuf buf) {
+    public static MessageUpdateEagleControls read(RegistryFriendlyByteBuf buf) {
         return new MessageUpdateEagleControls(buf.readInt(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readInt());
     }
 
-    public static void write(MessageUpdateEagleControls message, FriendlyByteBuf buf) {
+    public static void write(MessageUpdateEagleControls message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.eagleId);
         buf.writeFloat(message.rotationYaw);
         buf.writeFloat(message.rotationPitch);
@@ -41,14 +48,18 @@ public class MessageUpdateEagleControls {
         buf.writeInt(message.overEntityId);
     }
 
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     public static class Handler {
         public Handler() {
         }
 
         public static void handle(MessageUpdateEagleControls message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                Player player = context.player();
                 if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }

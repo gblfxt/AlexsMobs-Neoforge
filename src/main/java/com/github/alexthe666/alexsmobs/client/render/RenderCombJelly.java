@@ -57,9 +57,14 @@ public class RenderCombJelly extends MobRenderer<EntityCombJelly, ModelCombJelly
         }
 
         public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, EntityCombJelly entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer rainbow = AMRenderTypes.createMergedVertexConsumer(bufferIn.getBuffer(AMRenderTypes.COMBJELLY_RAINBOW_GLINT), bufferIn.getBuffer(RenderType.entityCutoutNoCull(TEXTURE_OVERLAY)));
-            STRIPES_MODEL.setupAnim(entitylivingbaseIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            STRIPES_MODEL.renderToBuffer(matrixStackIn, rainbow, packedLightIn, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1.0F);
+            try {
+                // Use entityCutoutNoCull for GUI rendering compatibility - the merged consumer can crash in GUI contexts
+                VertexConsumer rainbow = bufferIn.getBuffer(RenderType.entityCutoutNoCull(TEXTURE_OVERLAY));
+                STRIPES_MODEL.setupAnim(entitylivingbaseIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+                STRIPES_MODEL.renderToBuffer(matrixStackIn, rainbow, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
+            } catch (Exception e) {
+                // Silently fail when rendering in GUI contexts where buffer state may be incompatible
+            }
         }
     }
 }

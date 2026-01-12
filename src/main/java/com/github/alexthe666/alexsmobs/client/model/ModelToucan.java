@@ -97,7 +97,6 @@ public class ModelToucan extends AdvancedEntityModel<EntityToucan> {
         return ImmutableList.of(root, body, tail, left_wing, left_wingtip, right_wing, right_wingtip, right_leg, left_leg, head, beak);
     }
 
-    @Override
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha){
         if (this.young) {
             float f = 1.24F;
@@ -131,7 +130,7 @@ public class ModelToucan extends AdvancedEntityModel<EntityToucan> {
         float walkDegree = 0.78F;
         float idleSpeed = 0.1F;
         float idleDegree = 0.1F;
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         float flyProgress = entity.prevFlyProgress + (entity.flyProgress - entity.prevFlyProgress) * partialTick;
         float runProgress = Math.max(0, (limbSwingAmount * 5F) - flyProgress);
         float biteProgress = entity.prevPeckProgress + (entity.peckProgress - entity.prevPeckProgress) * partialTick;

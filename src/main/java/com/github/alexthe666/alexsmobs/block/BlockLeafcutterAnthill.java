@@ -100,7 +100,7 @@ public class BlockLeafcutterAnthill extends BaseEntityBlock {
                 TileEntityLeafcutterAnthill beehivetileentity = (TileEntityLeafcutterAnthill) worldIn.getBlockEntity(pos);
                 beehivetileentity.angerAnts((LivingEntity) entityIn, worldIn.getBlockState(pos), BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
                 if(entityIn instanceof ServerPlayer){
-                    AMAdvancementTriggerRegistry.STOMP_LEAFCUTTER_ANTHILL.trigger((ServerPlayer)entityIn);
+                    AMAdvancementTriggerRegistry.STOMP_LEAFCUTTER_ANTHILL.get().trigger((ServerPlayer)entityIn);
                 }
             }
         }

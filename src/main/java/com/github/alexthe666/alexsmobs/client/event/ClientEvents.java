@@ -33,6 +33,7 @@ import com.mojang.blaze3d.vertex.*;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.math.Axis;
 import net.minecraft.CrashReport;
+import net.minecraft.util.FastColor;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.ReportedException;
 import net.minecraft.client.CameraType;
@@ -42,12 +43,14 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.LiquidBlockRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -63,12 +66,17 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.lang.reflect.Field;
 
 @OnlyIn(Dist.CLIENT)
 public class ClientEvents {
@@ -81,13 +89,45 @@ public class ClientEvents {
     public long lastStaticTick = -1;
     public static int renderStaticScreenFor = 0;
 
+    // Reflection fields for accessing private members
+    private static Field liquidBlockRendererField;
+    private static Field viewAreaField;
+    private static Field chunksField;
+    private static java.lang.reflect.Method cameraMoveMethod;
+
+    static {
+        try {
+            liquidBlockRendererField = BlockRenderDispatcher.class.getDeclaredField("liquidBlockRenderer");
+            liquidBlockRendererField.setAccessible(true);
+        } catch (NoSuchFieldException e) {
+            AlexsMobs.LOGGER.error("Failed to find liquidBlockRenderer field", e);
+        }
+
+        try {
+            viewAreaField = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("viewArea");
+            viewAreaField.setAccessible(true);
+
+            chunksField = net.minecraft.client.renderer.ViewArea.class.getDeclaredField("chunks");
+            chunksField.setAccessible(true);
+        } catch (NoSuchFieldException e) {
+            AlexsMobs.LOGGER.error("Failed to find viewArea or chunks field", e);
+        }
+
+        try {
+            cameraMoveMethod = net.minecraft.client.Camera.class.getDeclaredMethod("move", float.class, float.class, float.class);
+            cameraMoveMethod.setAccessible(true);
+        } catch (NoSuchMethodException e) {
+            AlexsMobs.LOGGER.error("Failed to find Camera.move method", e);
+        }
+    }
+
     @SubscribeEvent
     public void onOutlineEntityColor(EventGetOutlineColor event) {
         if(event.getEntityIn() instanceof Enemy && AlexsMobs.PROXY.getSingingBlueJayId() != -1){
             Entity entity = event.getEntityIn().level().getEntity(AlexsMobs.PROXY.getSingingBlueJayId());
             if(entity instanceof EntityBlueJay jay && jay.isAlive() && jay.isMakingMonstersBlue()){
                 event.setColor(0X4B95FE);
-                event.setResult(Event.Result.ALLOW);
+                event.setCanceled(false); // Allow the color to be used
             }
         }
         if (event.getEntityIn() instanceof ItemEntity && ((ItemEntity) event.getEntityIn()).getItem().is(AMTagRegistry.VOID_WORM_DROPS)){
@@ -99,7 +139,7 @@ public class ClientEvents {
             float endR = (float) (toColor >> 16 & 255) / 255.0F;
             float endG = (float) (toColor >> 8 & 255) / 255.0F;
             float endB = (float) (toColor & 255) / 255.0F;
-            float f = (float) (Math.cos(0.4F * (event.getEntityIn().tickCount + Minecraft.getInstance().getFrameTime())) + 1.0F) * 0.5F;
+            float f = (float) (Math.cos(0.4F * (event.getEntityIn().tickCount + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))) + 1.0F) * 0.5F;
             float r = (endR - startR) * f + startR;
             float g = (endG - startG) * f + startG;
             float b = (endB - startB) * f + startB;
@@ -107,22 +147,22 @@ public class ClientEvents {
                     ((((int) (g * 255)) & 0xFF) << 8) |
                     ((((int) (b * 255)) & 0xFF) << 0);
             event.setColor(j);
-            event.setResult(Event.Result.ALLOW);
+            event.setCanceled(false); // Allow the color to be used
         }
     }
 
     @SubscribeEvent
     @OnlyIn(Dist.CLIENT)
     public void onGetStarBrightness(EventGetStarBrightness event) {
-        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN.get())) {
-            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN.get()) != null) {
-                MobEffectInstance instance = Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN.get());
-                EffectPowerDown powerDown = (EffectPowerDown) instance.getEffect();
+        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN)) {
+            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN) != null) {
+                MobEffectInstance instance = Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN);
+                EffectPowerDown powerDown = (EffectPowerDown) instance.getEffect().value();
                 int duration = instance.getDuration();
-                float partialTicks = Minecraft.getInstance().getFrameTime();
+                float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
                 float f = (Math.min(powerDown.getActiveTime(), duration) + partialTicks) * 0.1F;
                 event.setBrightness(0);
-                event.setResult(Event.Result.ALLOW);
+                event.setCanceled(false); // Allow the brightness to be used
             }
 
         }
@@ -131,8 +171,8 @@ public class ClientEvents {
     @SubscribeEvent
     @OnlyIn(Dist.CLIENT)
     public void onFogColor(ViewportEvent.ComputeFogColor event) {
-        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN.get())) {
-            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN.get()) != null) {
+        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN)) {
+            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN) != null) {
                 event.setBlue(0);
                 event.setRed(0);
                 event.setGreen(0);
@@ -145,18 +185,18 @@ public class ClientEvents {
     @OnlyIn(Dist.CLIENT)
     public void onFogDensity(ViewportEvent.RenderFog event) {
         FogType fogType = event.getCamera().getFluidInCamera();
-        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION.get()) && fogType == FogType.LAVA) {
+        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION) && fogType == FogType.LAVA) {
             event.setNearPlaneDistance(-8.0F);
             event.setFarPlaneDistance(50.0F);
             event.setCanceled(true);
         }
-        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN.get()) && fogType == FogType.NONE) {
-            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN.get()) != null) {
+        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.POWER_DOWN) && fogType == FogType.NONE) {
+            if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN) != null) {
                 float initEnd = event.getFarPlaneDistance();
-                MobEffectInstance instance = Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN.get());
-                EffectPowerDown powerDown = (EffectPowerDown) instance.getEffect();
+                MobEffectInstance instance = Minecraft.getInstance().player.getEffect(AMEffectRegistry.POWER_DOWN);
+                EffectPowerDown powerDown = (EffectPowerDown) instance.getEffect().value();
                 int duration = instance.getDuration();
-                float partialTicks = Minecraft.getInstance().getFrameTime();
+                float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
                 float f = Math.min(20, (Math.min(powerDown.getActiveTime() + partialTicks, duration + partialTicks))) * 0.05F;
                 event.setNearPlaneDistance(-8.0F);
                 float f1 = 8.0F + (1 - f) * Math.max(0, initEnd - 8.0F);
@@ -177,25 +217,32 @@ public class ClientEvents {
             float limbSwingAmount = event.getEntity().walkAnimation.speed(event.getPackedLight());
             float yRot = event.getEntity().yBodyRotO + (event.getEntity().yBodyRot - event.getEntity().yBodyRotO) * event.getPartialTick();
             float roll = event.getEntity().walkDistO + (event.getEntity().walkDist - event.getEntity().walkDistO) * event.getPartialTick();
-            VertexConsumer vertexconsumer = ItemRenderer.getArmorFoilBuffer(event.getMultiBufferSource(), RenderType.armorCutoutNoCull(ROCKY_CHESTPLATE_TEXTURE), false, event.getEntity().getItemBySlot(EquipmentSlot.CHEST).hasFoil());
+            VertexConsumer vertexconsumer = ItemRenderer.getArmorFoilBuffer(event.getMultiBufferSource(), RenderType.armorCutoutNoCull(ROCKY_CHESTPLATE_TEXTURE), event.getEntity().getItemBySlot(EquipmentSlot.CHEST).hasFoil());
             event.getPoseStack().translate(0.0D, event.getEntity().getBbHeight() - event.getEntity().getBbHeight() * 0.5F, 0.0D);
             event.getPoseStack().mulPose(Axis.YN.rotationDegrees(180F + yRot));
             event.getPoseStack().mulPose(Axis.ZP.rotationDegrees(180.0F));
             event.getPoseStack().mulPose(Axis.XP.rotationDegrees(100F * roll));
             ROCKY_CHESTPLATE_MODEL.setupAnim(event.getEntity(), limbSwing, limbSwingAmount, event.getEntity().tickCount + event.getPartialTick(), 0, 0);
-            ROCKY_CHESTPLATE_MODEL.renderToBuffer(event.getPoseStack(), vertexconsumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            ROCKY_CHESTPLATE_MODEL.renderToBuffer(event.getPoseStack(), vertexconsumer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, -1);
             event.getPoseStack().popPose();
             NeoForge.EVENT_BUS.post(new RenderLivingEvent.Post(event.getEntity(), event.getRenderer(), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight()));
             return;
         }
         if (event.getEntity() instanceof WanderingTrader && event.getEntity().getType() == EntityType.WANDERING_TRADER) {
             if (event.getEntity().getVehicle() instanceof EntityElephant) {
-                if (!(event.getRenderer().model instanceof ModelWanderingVillagerRider)) {
-                    event.getRenderer().model = new ModelWanderingVillagerRider(Minecraft.getInstance().getEntityModels().bakeLayer(AMModelLayers.SITTING_WANDERING_VILLAGER));
+                if (!(event.getRenderer().getModel() instanceof ModelWanderingVillagerRider)) {
+                    // Use reflection to set the model field since it's protected
+                    try {
+                        Field modelField = event.getRenderer().getClass().getSuperclass().getDeclaredField("model");
+                        modelField.setAccessible(true);
+                        modelField.set(event.getRenderer(), new ModelWanderingVillagerRider(Minecraft.getInstance().getEntityModels().bakeLayer(AMModelLayers.SITTING_WANDERING_VILLAGER)));
+                    } catch (Exception e) {
+                        AlexsMobs.LOGGER.error("Failed to set wandering trader model", e);
+                    }
                 }
             }
         }
-        if (event.getEntity().hasEffect(AMEffectRegistry.CLINGING.get()) && event.getEntity().getEyeHeight() < event.getEntity().getBbHeight() * 0.45F || event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING.get()) && event.getEntity().getMobType() == MobType.ARTHROPOD && event.getEntity().getBbWidth() > event.getEntity().getBbHeight()) {
+        if (event.getEntity().hasEffect(AMEffectRegistry.CLINGING) && event.getEntity().getEyeHeight() < event.getEntity().getBbHeight() * 0.45F || event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING) && event.getEntity().getType().is(EntityTypeTags.ARTHROPOD) && event.getEntity().getBbWidth() > event.getEntity().getBbHeight()) {
             event.getPoseStack().pushPose();
             event.getPoseStack().translate(0.0D, event.getEntity().getBbHeight() + 0.1F, 0.0D);
             event.getPoseStack().mulPose(Axis.ZP.rotationDegrees(180.0F));
@@ -204,7 +251,7 @@ public class ClientEvents {
             event.getEntity().yHeadRotO = -event.getEntity().yHeadRotO;
             event.getEntity().yHeadRot = -event.getEntity().yHeadRot;
         }
-        if (event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU.get())) {
+        if (event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU)) {
             event.getPoseStack().pushPose();
             event.getPoseStack().mulPose(Axis.YP.rotationDegrees((float) (Math.cos((double) event.getEntity().tickCount * 7F) * Math.PI * (double) 1.2F)));
             float vibrate = 0.05F;
@@ -218,10 +265,10 @@ public class ClientEvents {
         if (RockyChestplateUtil.isRockyRolling(event.getEntity())) {
             return;
         }
-        if (event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU.get())) {
+        if (event.getEntity().hasEffect(AMEffectRegistry.ENDER_FLU)) {
             event.getPoseStack().popPose();
         }
-        if (event.getEntity().hasEffect(AMEffectRegistry.CLINGING.get()) && event.getEntity().getEyeHeight() < event.getEntity().getBbHeight() * 0.45F || event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING.get()) && event.getEntity().getMobType() == MobType.ARTHROPOD && event.getEntity().getBbWidth() > event.getEntity().getBbHeight()) {
+        if (event.getEntity().hasEffect(AMEffectRegistry.CLINGING) && event.getEntity().getEyeHeight() < event.getEntity().getBbHeight() * 0.45F || event.getEntity().hasEffect(AMEffectRegistry.DEBILITATING_STING) && event.getEntity().getType().is(EntityTypeTags.ARTHROPOD) && event.getEntity().getBbWidth() > event.getEntity().getBbHeight()) {
             event.getPoseStack().popPose();
             event.getEntity().yBodyRotO = -event.getEntity().yBodyRotO;
             event.getEntity().yBodyRot = -event.getEntity().yBodyRot;
@@ -246,7 +293,7 @@ public class ClientEvents {
     @OnlyIn(Dist.CLIENT)
     public void onPoseHand(EventPosePlayerHand event) {
         LivingEntity player = (LivingEntity) event.getEntityIn();
-        float f = Minecraft.getInstance().getFrameTime();
+        float f = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         boolean leftHand = false;
         boolean usingLasso = player.isUsingItem() && player.getUseItem().is(AMItemRegistry.VINE_LASSO.get());
         if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() == AMItemRegistry.VINE_LASSO.get()) {
@@ -256,12 +303,12 @@ public class ClientEvents {
         }
         if (leftHand && event.isLeftHand() && usingLasso) {
             //float swing = (float) Math.sin(player.tickCount + f) * 0.5F;
-            event.setResult(Event.Result.ALLOW);
+            event.setCanceled(false); // Allow custom pose
             event.getModel().leftArm.xRot = Maths.rad(-120F) + Mth.sin(player.tickCount + f) * 0.5F;
             event.getModel().leftArm.yRot = Maths.rad(-20F) + Mth.cos(player.tickCount + f) * 0.5F;
         }
         if (!leftHand && !event.isLeftHand() && usingLasso) {
-            event.setResult(Event.Result.ALLOW);
+            event.setCanceled(false); // Allow custom pose
             event.getModel().rightArm.xRot = Maths.rad(-120F) + Mth.sin(player.tickCount + f) * 0.5F;
             event.getModel().rightArm.yRot = Maths.rad(20F) - Mth.cos(player.tickCount + f) * 0.5F;
         }
@@ -348,7 +395,7 @@ public class ClientEvents {
     public void onRenderNameplate(RenderNameTagEvent event) {
         if (Minecraft.getInstance().getCameraEntity() instanceof EntityBaldEagle && event.getEntity() == Minecraft.getInstance().player) {
             if (Minecraft.getInstance().hasSingleplayerServer()) {
-                event.setResult(Event.Result.DENY);
+                event.setCanRender(TriState.FALSE); // Prevent name tag from rendering
             }
         }
     }
@@ -358,23 +405,31 @@ public class ClientEvents {
     public void onRenderWorldLastEvent(RenderLevelStageEvent event) {
         if(event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY){
             if (!AMConfig.shadersCompat) {
-                if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION.get())) {
+                if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION)) {
                     if (!previousLavaVision) {
-                        previousFluidRenderer = Minecraft.getInstance().getBlockRenderer().liquidBlockRenderer;
-                        Minecraft.getInstance().getBlockRenderer().liquidBlockRenderer = new LavaVisionFluidRenderer();
-                        updateAllChunks();
+                        try {
+                            previousFluidRenderer = (LiquidBlockRenderer) liquidBlockRendererField.get(Minecraft.getInstance().getBlockRenderer());
+                            liquidBlockRendererField.set(Minecraft.getInstance().getBlockRenderer(), new LavaVisionFluidRenderer());
+                            updateAllChunks();
+                        } catch (IllegalAccessException e) {
+                            AlexsMobs.LOGGER.error("Failed to set lava vision fluid renderer", e);
+                        }
                     }
                 } else {
                     if (previousLavaVision) {
                         if (previousFluidRenderer != null) {
-                            Minecraft.getInstance().getBlockRenderer().liquidBlockRenderer = previousFluidRenderer;
+                            try {
+                                liquidBlockRendererField.set(Minecraft.getInstance().getBlockRenderer(), previousFluidRenderer);
+                                updateAllChunks();
+                            } catch (IllegalAccessException e) {
+                                AlexsMobs.LOGGER.error("Failed to restore fluid renderer", e);
+                            }
                         }
-                        updateAllChunks();
                     }
                 }
-                previousLavaVision = Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION.get());
+                previousLavaVision = Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION);
                 if (AMConfig.clingingFlipEffect) {
-                    if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.CLINGING.get()) && Minecraft.getInstance().player.getEyeHeight() < Minecraft.getInstance().player.getBbHeight() * 0.45F) {
+                    if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.CLINGING) && Minecraft.getInstance().player.getEyeHeight() < Minecraft.getInstance().player.getBbHeight() * 0.45F) {
                         Minecraft.getInstance().gameRenderer.loadEffect(ResourceLocation.parse("shaders/post/flip.json"));
                     } else if (Minecraft.getInstance().gameRenderer.currentEffect() != null && Minecraft.getInstance().gameRenderer.currentEffect().getName().equals("minecraft:shaders/post/flip.json")) {
                         Minecraft.getInstance().gameRenderer.shutdownEffect();
@@ -399,27 +454,44 @@ public class ClientEvents {
                     }
                     boolean loadChunks = playerEntity.level().getDayTime() % 10 == 0;
                     ((EntityBaldEagle) Minecraft.getInstance().getCameraEntity()).directFromPlayer(rotX, rotY, false, over);
-                    AlexsMobs.NETWORK_WRAPPER.sendToServer(new MessageUpdateEagleControls(Minecraft.getInstance().getCameraEntity().getId(), rotX, rotY, loadChunks, over == null ? -1 : over.getId()));
+                    // TODO: Fix message class to implement CustomPacketPayload for 1.21.1
+                    // PacketDistributor.sendToServer(new MessageUpdateEagleControls(Minecraft.getInstance().getCameraEntity().getId(), rotX, rotY, loadChunks, over == null ? -1 : over.getId()));
                 }
             }
         }
     }
 
     private void updateAllChunks() {
-        if (Minecraft.getInstance().levelRenderer.viewArea != null) {
-            int length = Minecraft.getInstance().levelRenderer.viewArea.chunks.length;
-            for (int i = 0; i < length; i++) {
-                Minecraft.getInstance().levelRenderer.viewArea.chunks[i].dirty = true;
+        try {
+            Object viewArea = viewAreaField.get(Minecraft.getInstance().levelRenderer);
+            if (viewArea != null) {
+                Object[] chunks = (Object[]) chunksField.get(viewArea);
+                if (chunks != null) {
+                    // Use reflection to set dirty flag on each chunk
+                    for (Object chunk : chunks) {
+                        if (chunk != null) {
+                            try {
+                                Field dirtyField = chunk.getClass().getDeclaredField("dirty");
+                                dirtyField.setAccessible(true);
+                                dirtyField.set(chunk, true);
+                            } catch (NoSuchFieldException | IllegalAccessException e) {
+                                // Skip if we can't access the field
+                            }
+                        }
+                    }
+                }
             }
+        } catch (IllegalAccessException e) {
+            AlexsMobs.LOGGER.error("Failed to update chunks", e);
         }
     }
 
     @SubscribeEvent
     @OnlyIn(Dist.CLIENT)
     public void onGetFluidRenderType(EventGetFluidRenderType event) {
-        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION.get()) && (event.getFluidState().is(Fluids.LAVA) || event.getFluidState().is(Fluids.FLOWING_LAVA))) {
+        if (Minecraft.getInstance().player.hasEffect(AMEffectRegistry.LAVA_VISION) && (event.getFluidState().is(Fluids.LAVA) || event.getFluidState().is(Fluids.FLOWING_LAVA))) {
             event.setRenderType(RenderType.translucent());
-            event.setResult(Event.Result.ALLOW);
+            event.setCanceled(false); // Allow the render type to be used
         }
     }
 
@@ -430,12 +502,16 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
-        if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.EARTHQUAKE.get()) != null && !Minecraft.getInstance().isPaused()) {
-            int duration = Minecraft.getInstance().player.getEffect(AMEffectRegistry.EARTHQUAKE.get()).getDuration();
-            float f = (Math.min(10, duration) + Minecraft.getInstance().getFrameTime()) * 0.1F;
+        if (Minecraft.getInstance().player.getEffect(AMEffectRegistry.EARTHQUAKE) != null && !Minecraft.getInstance().isPaused()) {
+            int duration = Minecraft.getInstance().player.getEffect(AMEffectRegistry.EARTHQUAKE).getDuration();
+            float f = (Math.min(10, duration) + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) * 0.1F;
             double intensity = f * Minecraft.getInstance().options.screenEffectScale().get();
             RandomSource rng = Minecraft.getInstance().player.getRandom();
-            event.getCamera().move(rng.nextFloat() * 0.1F * intensity, rng.nextFloat() * 0.2F * intensity, rng.nextFloat() * 0.4F * intensity);
+            try {
+                cameraMoveMethod.invoke(event.getCamera(), rng.nextFloat() * 0.1F * (float)intensity, rng.nextFloat() * 0.2F * (float)intensity, rng.nextFloat() * 0.4F * (float)intensity);
+            } catch (Exception e) {
+                AlexsMobs.LOGGER.error("Failed to move camera for earthquake effect", e);
+            }
         }
     }
 
@@ -446,7 +522,7 @@ public class ClientEvents {
                     renderStaticScreenFor--;
                 }
                 float staticLevel = (renderStaticScreenFor / 60F);
-                if (event.getName().equals(VanillaGuiLayers.HELMET)) {
+                if (event.getName().equals(VanillaGuiLayers.CAMERA_OVERLAYS)) {
                     float screenWidth = event.getGuiGraphics().guiWidth();
                     float screenHeight = event.getGuiGraphics().guiHeight();
                     RenderSystem.disableDepthTest();

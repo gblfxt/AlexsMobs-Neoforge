@@ -3,15 +3,10 @@ package com.github.alexthe666.alexsmobs.item;
 import com.github.alexthe666.alexsmobs.entity.AMEntityRegistry;
 import com.github.alexthe666.alexsmobs.entity.EntityTendonSegment;
 import com.github.alexthe666.alexsmobs.entity.util.TendonWhipUtil;
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,14 +22,9 @@ import net.neoforged.neoforge.common.ItemAbilities;
 
 public class ItemTendonWhip extends SwordItem implements ILeftClick {
 
-    private final ImmutableMultimap<Attribute, AttributeModifier> tendonModifiers;
-
     public ItemTendonWhip(Item.Properties props) {
-        super(Tiers.IRON, 3, 0, props);
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", (double)4F, AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", (double)-3.0F, AttributeModifier.Operation.ADDITION));
-        this.tendonModifiers = builder.build();
+        super(Tiers.IRON, props
+            .attributes(SwordItem.createAttributes(Tiers.IRON, 4.0F, -3.0F)));
     }
 
     public static boolean isActive(ItemStack stack, LivingEntity holder) {
@@ -42,11 +32,6 @@ public class ItemTendonWhip extends SwordItem implements ILeftClick {
             return !TendonWhipUtil.canLaunchTendons(holder.level(), holder);
         }
         return false;
-    }
-
-
-    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? this.tendonModifiers : super.getDefaultAttributeModifiers(slot);
     }
 
     public boolean hurtEnemy(ItemStack stack, LivingEntity entity, LivingEntity player) {
@@ -79,9 +64,8 @@ public class ItemTendonWhip extends SwordItem implements ILeftClick {
                 }
             }
             if(closestValid != null){
-                stack.hurtAndBreak(1, playerIn, (player) -> {
-                    player.broadcastBreakEvent(playerIn.getUsedItemHand());
-                });
+                EquipmentSlot slot = playerIn.getUsedItemHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+                stack.hurtAndBreak(1, playerIn, slot);
             }
             return launchTendonsAt(stack, playerIn, closestValid);
         }

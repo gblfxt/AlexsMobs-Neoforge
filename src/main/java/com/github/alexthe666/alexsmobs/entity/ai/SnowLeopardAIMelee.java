@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -215,7 +215,8 @@ public class SnowLeopardAIMelee extends Goal {
                     }
 
                     if (p_226339_5_ || !creature.level().getFluidState(lvt_25_2_).is(FluidTags.WATER)) {
-                        PathType lvt_26_1_ = WalkNodeEvaluator.getBlockPathTypeStatic(creature.level(), lvt_25_2_.mutable());
+                        PathfindingContext context = new PathfindingContext(creature.level(), leopard);
+                        PathType lvt_26_1_ = context.getPathTypeFromState(lvt_25_2_.getX(), lvt_25_2_.getY(), lvt_25_2_.getZ());
                         if (leopard.getPathfindingMalus(lvt_26_1_) == 0.0F) {
                             double lvt_27_1_ = p_226339_8_.applyAsDouble(lvt_25_2_);
                             if (lvt_27_1_ > lvt_17_1_) {

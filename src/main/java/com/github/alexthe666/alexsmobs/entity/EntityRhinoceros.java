@@ -362,8 +362,9 @@ public class EntityRhinoceros extends Animal implements IAnimatedEntity {
 
         target.hurt(this.damageSources().mobAttack(this), dmg);
         if(potion != null){
-            MobEffectInstance instance = new MobEffectInstance(Holder.direct(potion), this.getPotionDuration(), this.getPotionLevel());
-            if (!target.hasEffect(Holder.direct(potion)) && target.addEffect(instance)) {
+            Holder<MobEffect> potionHolder = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(potion);
+            MobEffectInstance instance = new MobEffectInstance(potionHolder, this.getPotionDuration(), this.getPotionLevel());
+            if (!target.hasEffect(potionHolder) && target.addEffect(instance)) {
                 this.setInflictedCount(this.getInflictedCount() + 1);
             }
         }

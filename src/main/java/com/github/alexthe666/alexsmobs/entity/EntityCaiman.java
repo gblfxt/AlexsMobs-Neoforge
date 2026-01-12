@@ -79,13 +79,13 @@ public class EntityCaiman extends TamableAnimal implements ISemiAquatic,IFollowe
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(COMMAND, 0);
-        this.entityData.define(BELLOWING, false);
-        this.entityData.define(SITTING, false);
-        this.entityData.define(HAS_EGG, false);
-        this.entityData.define(HELD_MOB_ID, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(COMMAND, 0);
+        builder.define(BELLOWING, false);
+        builder.define(SITTING, false);
+        builder.define(HAS_EGG, false);
+        builder.define(HELD_MOB_ID, -1);
     }
 
     protected void registerGoals() {
@@ -246,7 +246,7 @@ public class EntityCaiman extends TamableAnimal implements ISemiAquatic,IFollowe
                 int particles = 4 + getRandom().nextInt(3);
                 for (int i = 0; i <= particles; i++) {
                     Vec3 particleVec = new Vec3(0, 0, 1.0F).yRot((i / (float) particles) * (Mth.PI) * 2F).add(this.position());
-                    double particleY = this.getBoundingBox().minY + getFluidTypeHeight(NeoForgeMod.WATER_TYPE.get());
+                    double particleY = this.getBoundingBox().minY + getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
                     this.level().addParticle(ParticleTypes.SPLASH, particleVec.x, particleY, particleVec.z, 0, 0.3F, 0);
                 }
             }
@@ -361,10 +361,6 @@ public class EntityCaiman extends TamableAnimal implements ISemiAquatic,IFollowe
         float f1 = (float) Mth.length(this.getX() - this.xo, 0, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 8.0F, 1.0F);
         this.walkAnimation.update(f2, 0.4F);
-    }
-
-    public boolean canBreatheUnderwater() {
-        return true;
     }
 
     @Override

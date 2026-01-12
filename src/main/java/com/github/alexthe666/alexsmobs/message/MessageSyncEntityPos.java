@@ -4,6 +4,10 @@ import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityStraddleboard;
 import com.github.alexthe666.alexsmobs.entity.IFalconry;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.protocol.PacketFlow;
@@ -11,7 +15,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 
 
-public class MessageSyncEntityPos {
+public class MessageSyncEntityPos implements CustomPacketPayload {
+
+    public static final CustomPacketPayload.Type<MessageSyncEntityPos> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "sync_entity_pos"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageSyncEntityPos> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageSyncEntityPos::read
+    );
 
     public int eagleId;
     public double posX;
@@ -28,15 +39,20 @@ public class MessageSyncEntityPos {
     public MessageSyncEntityPos() {
     }
 
-    public static MessageSyncEntityPos read(FriendlyByteBuf buf) {
+    public static MessageSyncEntityPos read(RegistryFriendlyByteBuf buf) {
         return new MessageSyncEntityPos(buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble());
     }
 
-    public static void write(MessageSyncEntityPos message, FriendlyByteBuf buf) {
+    public static void write(MessageSyncEntityPos message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.eagleId);
         buf.writeDouble(message.posX);
         buf.writeDouble(message.posY);
         buf.writeDouble(message.posZ);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {

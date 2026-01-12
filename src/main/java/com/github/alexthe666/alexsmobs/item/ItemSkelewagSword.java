@@ -1,13 +1,9 @@
 package com.github.alexthe666.alexsmobs.item;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -18,14 +14,9 @@ import net.neoforged.neoforge.common.ItemAbilities;
 
 public class ItemSkelewagSword extends SwordItem {
 
-    private final ImmutableMultimap<Attribute, AttributeModifier> skelewagModifiers;
-
     public ItemSkelewagSword(Item.Properties props) {
-        super(Tiers.IRON, 2, 0, props);
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", (double)3.5F, AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", (double)0, AttributeModifier.Operation.ADDITION));
-        this.skelewagModifiers = builder.build();
+        super(Tiers.IRON, props
+            .attributes(SwordItem.createAttributes(Tiers.IRON, 3.5F, 0.0F)));
     }
 
     public float getDamage() {
@@ -59,10 +50,6 @@ public class ItemSkelewagSword extends SwordItem {
     @Override
     public boolean isValidRepairItem(ItemStack stack, ItemStack repairStack) {
         return repairStack.is(Items.BONE);
-    }
-
-    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? this.skelewagModifiers : super.getDefaultAttributeModifiers(slot);
     }
 
 }

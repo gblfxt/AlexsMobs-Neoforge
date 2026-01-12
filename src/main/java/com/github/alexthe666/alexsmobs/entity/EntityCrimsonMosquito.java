@@ -82,10 +82,10 @@ public class EntityCrimsonMosquito extends Monster {
     private static final EntityDataAccessor<Integer> LURING_LAVIATHAN = SynchedEntityData.defineId(EntityCrimsonMosquito.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FLEEING_ENTITY = SynchedEntityData.defineId(EntityCrimsonMosquito.class, EntityDataSerializers.INT);
     private static final Predicate<LivingEntity> REPELLENT = (mob) -> {
-        return mob.hasEffect(Holder.direct(AMEffectRegistry.MOSQUITO_REPELLENT.get())) || mob instanceof EntityTriops;
+        return mob.hasEffect(AMEffectRegistry.MOSQUITO_REPELLENT) || mob instanceof EntityTriops;
     };
     private static final Predicate<LivingEntity> NO_REPELLENT = (mob) -> {
-        return !mob.hasEffect(Holder.direct(AMEffectRegistry.MOSQUITO_REPELLENT.get()));
+        return !mob.hasEffect(AMEffectRegistry.MOSQUITO_REPELLENT);
     };
     public float prevFlyProgress;
     public float flyProgress;
@@ -265,7 +265,7 @@ public class EntityCrimsonMosquito extends Monster {
                                 if (sick || mungus) {
                                     if (!this.isSick()) {
                                         for (ServerPlayer serverplayerentity : this.level().getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(40.0D, 25.0D, 40.0D))) {
-                                            AMAdvancementTriggerRegistry.MOSQUITO_SICK.trigger(serverplayerentity);
+                                            AMAdvancementTriggerRegistry.MOSQUITO_SICK.get().trigger(serverplayerentity);
                                         }
                                     }
                                     this.setSick(true);

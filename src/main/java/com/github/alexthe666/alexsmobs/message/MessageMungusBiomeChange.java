@@ -8,7 +8,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -18,14 +21,17 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.lang.reflect.Field;
 
+public class MessageMungusBiomeChange implements CustomPacketPayload {
 
-
-public class MessageMungusBiomeChange {
+    public static final CustomPacketPayload.Type<MessageMungusBiomeChange> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "mungus_biome_change"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageMungusBiomeChange> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageMungusBiomeChange::read
+    );
 
     public int mungusID;
     public int posX;
@@ -42,15 +48,20 @@ public class MessageMungusBiomeChange {
     public MessageMungusBiomeChange() {
     }
 
-    public static MessageMungusBiomeChange read(FriendlyByteBuf buf) {
+    public static MessageMungusBiomeChange read(RegistryFriendlyByteBuf buf) {
         return new MessageMungusBiomeChange(buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf());
     }
 
-    public static void write(MessageMungusBiomeChange message, FriendlyByteBuf buf) {
+    public static void write(MessageMungusBiomeChange message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.mungusID);
         buf.writeInt(message.posX);
         buf.writeInt(message.posZ);
         buf.writeUtf(message.biomeOption);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -69,9 +80,8 @@ public class MessageMungusBiomeChange {
         }
 
         public static void handle(MessageMungusBiomeChange message, IPayloadContext context) {
-
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                Player player = context.player();
                 if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
@@ -112,8 +122,6 @@ public class MessageMungusBiomeChange {
                     }
                 }
             });
-
         }
     }
-
 }

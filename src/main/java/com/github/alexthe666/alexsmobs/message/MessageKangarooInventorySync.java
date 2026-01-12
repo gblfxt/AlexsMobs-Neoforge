@@ -2,17 +2,23 @@ package com.github.alexthe666.alexsmobs.message;
 
 import com.github.alexthe666.alexsmobs.AlexsMobs;
 import com.github.alexthe666.alexsmobs.entity.EntityKangaroo;
-import com.github.alexthe666.citadel.server.message.PacketBufferUtils;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageKangarooInventorySync implements CustomPacketPayload {
 
-
-public class MessageKangarooInventorySync {
+    public static final CustomPacketPayload.Type<MessageKangarooInventorySync> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "kangaroo_inventory_sync"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageKangarooInventorySync> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageKangarooInventorySync::read
+    );
 
     public int kangaroo;
     public int slotId;
@@ -27,14 +33,19 @@ public class MessageKangarooInventorySync {
     public MessageKangarooInventorySync() {
     }
 
-    public static MessageKangarooInventorySync read(FriendlyByteBuf buf) {
-        return new MessageKangarooInventorySync(buf.readInt(), buf.readInt(), PacketBufferUtils.readItemStack(buf));
+    public static MessageKangarooInventorySync read(RegistryFriendlyByteBuf buf) {
+        return new MessageKangarooInventorySync(buf.readInt(), buf.readInt(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
     }
 
-    public static void write(MessageKangarooInventorySync message, FriendlyByteBuf buf) {
+    public static void write(MessageKangarooInventorySync message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.kangaroo);
         buf.writeInt(message.slotId);
-        PacketBufferUtils.writeItemStack(buf, message.stack);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, message.stack);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -42,9 +53,8 @@ public class MessageKangarooInventorySync {
         }
 
         public static void handle(MessageKangarooInventorySync message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
+                Player player = context.player();
                 if (context.flow() == PacketFlow.CLIENTBOUND) {
                     player = AlexsMobs.PROXY.getClientSidePlayer();
                 }
@@ -54,7 +64,7 @@ public class MessageKangarooInventorySync {
                         Entity entity = player.level().getEntity(message.kangaroo);
                         if (entity instanceof EntityKangaroo && ((EntityKangaroo) entity).kangarooInventory != null) {
                             if (message.slotId < 0) {
-
+                                // Invalid slot
                             } else {
                                 ((EntityKangaroo) entity).kangarooInventory.setItem(message.slotId, message.stack);
                             }

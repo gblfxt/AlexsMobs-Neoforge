@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
@@ -40,7 +41,9 @@ public class RenderVoidWormShot extends EntityRenderer<EntityVoidWormShot> {
         float colorize = home;
         matrixStackIn.translate(0, -1.5F, 0);
         VertexConsumer ivertexbuilder = bufferIn.getBuffer(AMRenderTypes.getFullBright(getTextureLocation(entityIn)));
-        MODEL.renderToBuffer(matrixStackIn, ivertexbuilder, 210, NO_OVERLAY, Math.max(colorize, 0.2F), Math.max(colorize, 0.2F), 1.0F, 1.0F);
+        int red = (int)(Math.max(colorize, 0.2F) * 255);
+        int green = (int)(Math.max(colorize, 0.2F) * 255);
+        MODEL.renderToBuffer(matrixStackIn, ivertexbuilder, 210, NO_OVERLAY, FastColor.ARGB32.color(255, red, green, 255));
         matrixStackIn.popPose();
         matrixStackIn.popPose();
 

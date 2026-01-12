@@ -9,7 +9,6 @@ import com.github.alexthe666.alexsmobs.client.particle.*;
 import com.github.alexthe666.alexsmobs.client.render.*;
 import com.github.alexthe666.alexsmobs.client.render.item.AMItemRenderProperties;
 import com.github.alexthe666.alexsmobs.client.render.item.CustomArmorRenderProperties;
-import com.github.alexthe666.alexsmobs.client.render.item.GhostlyPickaxeBakedModel;
 import com.github.alexthe666.alexsmobs.client.render.tile.RenderCapsid;
 import com.github.alexthe666.alexsmobs.client.render.tile.RenderTransmutationTable;
 import com.github.alexthe666.alexsmobs.client.render.tile.RenderVoidWormBeak;
@@ -21,15 +20,12 @@ import com.github.alexthe666.alexsmobs.entity.util.RainbowUtil;
 import com.github.alexthe666.alexsmobs.inventory.AMMenuRegistry;
 import com.github.alexthe666.alexsmobs.item.*;
 import com.github.alexthe666.alexsmobs.tileentity.AMTileEntityRegistry;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
@@ -42,9 +38,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
@@ -64,7 +60,6 @@ public class ClientProxy extends CommonProxy {
     public static final List<UUID> currentUnrenderedEntities = new ArrayList<>();
     public static int voidPortalCreationTime = 0;
     public CameraType prevPOV = CameraType.FIRST_PERSON;
-    public boolean initializedRainbowBuffers = false;
     private int pupfishChunkX = 0;
     private int pupfishChunkZ = 0;
     private int singingBlueJayId = -1;
@@ -101,12 +96,15 @@ public class ClientProxy extends CommonProxy {
         modBus.addListener(ClientProxy::onBlockColors);
         modBus.addListener(ClientLayerRegistry::onAddLayers);
         modBus.addListener(ClientProxy::setupParticles);
+        modBus.addListener(ClientProxy::registerMenuScreens);
+    }
+
+    public static void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(AMMenuRegistry.TRANSMUTATION_TABLE.get(), GUITransmutationTable::new);
     }
 
     public void clientInit() {
         NeoForge.EVENT_BUS.register(new ClientEvents());
-        initRainbowBuffers();
-        ItemRenderer itemRendererIn = Minecraft.getInstance().getItemRenderer();
         EntityRenderers.register(AMEntityRegistry.GRIZZLY_BEAR.get(), RenderGrizzlyBear::new);
         EntityRenderers.register(AMEntityRegistry.ROADRUNNER.get(), RenderRoadrunner::new);
         EntityRenderers.register(AMEntityRegistry.BONE_SERPENT.get(), RenderBoneSerpent::new);
@@ -265,36 +263,10 @@ public class ClientProxy extends CommonProxy {
         BlockEntityRenderers.register(AMTileEntityRegistry.CAPSID.get(), RenderCapsid::new);
         BlockEntityRenderers.register(AMTileEntityRegistry.VOID_WORM_BEAK.get(), RenderVoidWormBeak::new);
         BlockEntityRenderers.register(AMTileEntityRegistry.TRANSMUTATION_TABLE.get(), RenderTransmutationTable::new);
-        // TODO: MenuScreens.register() is now private in 1.21.1. Use RegisterMenuScreensEvent instead
-        // MenuScreens.register(AMMenuRegistry.TRANSMUTATION_TABLE.get(), GUITransmutationTable::new);
-    }
-
-    private void initRainbowBuffers() {
-        // TODO: BufferBuilder constructor and fixedBuffers don't exist in 1.21.1
-        // The rendering buffer system has changed significantly and needs a new approach
-        // These custom render types need to be registered differently in the new system
-        /*
-        Minecraft.getInstance().renderBuffers().fixedBuffers.put(AMRenderTypes.COMBJELLY_RAINBOW_GLINT, new BufferBuilder(AMRenderTypes.COMBJELLY_RAINBOW_GLINT.bufferSize()));
-        Minecraft.getInstance().renderBuffers().fixedBuffers.put(AMRenderTypes.VOID_WORM_PORTAL_OVERLAY, new BufferBuilder(AMRenderTypes.VOID_WORM_PORTAL_OVERLAY.bufferSize()));
-        Minecraft.getInstance().renderBuffers().fixedBuffers.put(AMRenderTypes.STATIC_PORTAL, new BufferBuilder(AMRenderTypes.STATIC_PORTAL.bufferSize()));
-        Minecraft.getInstance().renderBuffers().fixedBuffers.put(AMRenderTypes.STATIC_PARTICLE, new BufferBuilder(AMRenderTypes.STATIC_PARTICLE.bufferSize()));
-        Minecraft.getInstance().renderBuffers().fixedBuffers.put(AMRenderTypes.STATIC_ENTITY, new BufferBuilder(AMRenderTypes.STATIC_ENTITY.bufferSize()));
-        */
-        initializedRainbowBuffers = true;
     }
 
     private static void onBakingCompleted(final ModelEvent.ModifyBakingResult e) {
-        // TODO: In 1.21.1, getModels().keySet() returns ModelResourceLocation instead of ResourceLocation
-        // The model registration system needs to be updated to work with the new model location types
-        // This code needs to check for specific ModelResourceLocation instances instead of iterating ResourceLocations
-        /*
-        String ghostlyPickaxe = "alexsmobs:ghostly_pickaxe";
-        for (ResourceLocation id : e.getModels().keySet()) {
-            if (id.toString().contains(ghostlyPickaxe)) {
-                e.getModels().put(id, new GhostlyPickaxeBakedModel(e.getModels().get(id)));
-            }
-        }
-        */
+        // Note: Custom model wrapping for ghostly pickaxe needs 1.21.1 ModelResourceLocation API update
     }
 
     public void openBookGUI(ItemStack itemStackIn) {
@@ -415,15 +387,6 @@ public class ClientProxy extends CommonProxy {
     public boolean isFarFromCamera(double x, double y, double z) {
         Minecraft lvt_1_1_ = Minecraft.getInstance();
         return lvt_1_1_.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) >= 256.0D;
-    }
-
-    public void resetVoidPortalCreation(Player player) {
-
-    }
-
-    @SubscribeEvent
-    @OnlyIn(Dist.CLIENT)
-    public void onRegisterEntityRenders(EntityRenderersEvent.RegisterLayerDefinitions event) {
     }
 
     @Override

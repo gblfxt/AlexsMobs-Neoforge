@@ -493,27 +493,27 @@ public class EntityGiantSquid extends WaterAnimal {
 
     public Vec3 collide(Vec3 movement) {
         if (touchingUnloadedChunk() || !this.isInWaterOrBubble()) {
-            return super.collide(movement);
+            return Entity.collideBoundingBox(this, movement, this.getBoundingBox(), this.level(), this.level().getEntityCollisions(this, this.getBoundingBox().expandTowards(movement)));
         } else {
             AABB aabb = this.mantleCollisionPart.getBoundingBox();
             List<VoxelShape> list = this.level().getEntityCollisions(this, aabb.expandTowards(movement));
-            Vec3 vec3 = movement.lengthSqr() == 0.0D ? movement : collideBoundingBox(this, movement, aabb, this.level(), list);
+            Vec3 vec3 = movement.lengthSqr() == 0.0D ? movement : Entity.collideBoundingBox(this, movement, aabb, this.level(), list);
             boolean flag = movement.x != vec3.x;
             boolean flag1 = movement.y != vec3.y;
             boolean flag2 = movement.z != vec3.z;
             boolean flag3 = this.onGround() || flag1 && movement.y < 0.0D;
-            if (this.getStepHeight() > 0.0F && flag3 && (flag || flag2)) {
-                Vec3 vec31 = collideBoundingBox(this, new Vec3(movement.x, this.getStepHeight(), movement.z), aabb, this.level(), list);
-                Vec3 vec32 = collideBoundingBox(this, new Vec3(0.0D, this.getStepHeight(), 0.0D), aabb.expandTowards(movement.x, 0.0D, movement.z), this.level(), list);
-                if (vec32.y < (double) this.getStepHeight()) {
-                    Vec3 vec33 = collideBoundingBox(this, new Vec3(movement.x, 0.0D, movement.z), aabb.move(vec32), this.level(), list).add(vec32);
+            if (this.maxUpStep() > 0.0F && flag3 && (flag || flag2)) {
+                Vec3 vec31 = Entity.collideBoundingBox(this, new Vec3(movement.x, this.maxUpStep(), movement.z), aabb, this.level(), list);
+                Vec3 vec32 = Entity.collideBoundingBox(this, new Vec3(0.0D, this.maxUpStep(), 0.0D), aabb.expandTowards(movement.x, 0.0D, movement.z), this.level(), list);
+                if (vec32.y < (double) this.maxUpStep()) {
+                    Vec3 vec33 = Entity.collideBoundingBox(this, new Vec3(movement.x, 0.0D, movement.z), aabb.move(vec32), this.level(), list).add(vec32);
                     if (vec33.horizontalDistanceSqr() > vec31.horizontalDistanceSqr()) {
                         vec31 = vec33;
                     }
                 }
 
                 if (vec31.horizontalDistanceSqr() > vec3.horizontalDistanceSqr()) {
-                    return vec31.add(collideBoundingBox(this, new Vec3(0.0D, -vec31.y + movement.y, 0.0D), aabb.move(vec31), this.level(), list));
+                    return vec31.add(Entity.collideBoundingBox(this, new Vec3(0.0D, -vec31.y + movement.y, 0.0D), aabb.move(vec31), this.level(), list));
                 }
             }
 

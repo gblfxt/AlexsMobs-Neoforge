@@ -40,7 +40,7 @@ public class GUITransmutationTable extends AbstractContainerScreen<MenuTransmuta
     }
 
     public void render(GuiGraphics guiGraphics, int x, int y, float partialTick) {
-        this.renderBackground(guiGraphics);
+        this.renderBackground(guiGraphics, x, y, partialTick);
         this.renderBg(guiGraphics, partialTick, x, y);
         super.render(guiGraphics, x, y, partialTick);
         this.renderItemsTransmute(guiGraphics, x, y);

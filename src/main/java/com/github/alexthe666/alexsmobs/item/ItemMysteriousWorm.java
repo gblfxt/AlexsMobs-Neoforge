@@ -42,7 +42,7 @@ public class ItemMysteriousWorm extends Item {
                     if(thrower != null){
                         UUID uuid = thrower.getUUID();
                         if(entity.level().getPlayerByUUID(uuid) instanceof ServerPlayer){
-                            AMAdvancementTriggerRegistry.VOID_WORM_SUMMON.trigger((ServerPlayer)entity.level().getPlayerByUUID(uuid));
+                            AMAdvancementTriggerRegistry.VOID_WORM_SUMMON.get().trigger((ServerPlayer)entity.level().getPlayerByUUID(uuid));
                         }
                     }
                     entity.level().addFreshEntity(worm);

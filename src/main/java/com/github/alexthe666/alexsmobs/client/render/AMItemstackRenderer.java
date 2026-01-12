@@ -23,13 +23,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.joml.Quaternionf;
@@ -83,17 +87,17 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
     private static List<ItemStack> getDimensionalCarverShards() {
         if (DIMENSIONAL_CARVER_SHARDS == null || DIMENSIONAL_CARVER_SHARDS.isEmpty()) {
             DIMENSIONAL_CARVER_SHARDS = Util.make(Lists.newArrayList(), (list) -> {
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_0"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_1"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_2"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_3"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_4"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_5"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_6"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_7"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_8"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_9"))));
-                list.add(new ItemStack(BuiltInRegistries.ITEM.getValue(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_10"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_0"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_1"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_2"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_3"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_4"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_5"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_6"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_7"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_8"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_9"))));
+                list.add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("alexsmobs:dimensional_carver_shard_10"))));
             });
         }
         return DIMENSIONAL_CARVER_SHARDS;
@@ -104,7 +108,7 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
         float f1 = (float) Math.atan(mouseY / 40.0F);
         matrixstack.scale(scale, scale, scale);
         entity.setOnGround(false);
-        float partialTicks = Minecraft.getInstance().getFrameTime();
+        float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Quaternionf quaternion = Axis.ZP.rotationDegrees(180.0F);
         Quaternionf quaternion1 = Axis.XP.rotationDegrees(20.0F);
         float partialTicksForRender = Minecraft.getInstance().isPaused() || entity instanceof EntityMimicOctopus ? 0 : partialTicks;
@@ -167,8 +171,8 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             matrixStackIn.pushPose();
             matrixStackIn.translate(0.4F, -0.75F, 0.5F);
             matrixStackIn.mulPose(Axis.YP.rotationDegrees(-180));
-            VertexConsumer vertexconsumer = ItemRenderer.getArmorFoilBuffer(bufferIn, RenderType.armorCutoutNoCull(SHIELD_OF_THE_DEEP_TEXTURE), false, itemStackIn.hasFoil());
-            SHIELD_OF_THE_DEEP_MODEL.renderToBuffer(matrixStackIn, vertexconsumer, combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
+            VertexConsumer vertexconsumer = ItemRenderer.getArmorFoilBuffer(bufferIn, RenderType.armorCutoutNoCull(SHIELD_OF_THE_DEEP_TEXTURE), itemStackIn.hasFoil());
+            SHIELD_OF_THE_DEEP_MODEL.renderToBuffer(matrixStackIn, vertexconsumer, combinedLightIn, combinedOverlayIn, FastColor.ARGB32.color(255, 255, 255, 255));
             matrixStackIn.popPose();
         }
         if (itemStackIn.getItem() == AMItemRegistry.MYSTERIOUS_WORM.get()) {
@@ -176,7 +180,7 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             matrixStackIn.translate(0, -2F, 0);
             matrixStackIn.mulPose(Axis.YP.rotationDegrees(-180));
             MYTERIOUS_WORM_MODEL.animateStack(itemStackIn);
-            MYTERIOUS_WORM_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityCutoutNoCull(MYTERIOUS_WORM_TEXTURE)), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
+            MYTERIOUS_WORM_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityCutoutNoCull(MYTERIOUS_WORM_TEXTURE)), combinedLightIn, combinedOverlayIn, FastColor.ARGB32.color(255, 255, 255, 255));
             matrixStackIn.popPose();
         }
         if (itemStackIn.getItem() == AMItemRegistry.FALCONRY_GLOVE.get()) {
@@ -194,7 +198,7 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
                     if (transformType.firstPerson()) {
                         matrixStackIn.translate(transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -0.3F : 0.3F, 0.0f, -0.5f);
                     }
-                    matrixStackIn.mulPose(Axis.YP.rotation(tick + Minecraft.getInstance().getFrameTime()));
+                    matrixStackIn.mulPose(Axis.YP.rotation(tick + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)));
                 }
                 Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(AMItemRegistry.VINE_LASSO_HAND.get()), transformType, combinedLightIn, combinedOverlayIn, matrixStackIn, bufferIn, level, 0);
             } else {
@@ -205,8 +209,11 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             matrixStackIn.translate(0.5F, 0.5f, 0.5f);
             ItemStack spriteItem = new ItemStack(AMItemRegistry.SKELEWAG_SWORD_INVENTORY.get());
             ItemStack handItem = new ItemStack(AMItemRegistry.SKELEWAG_SWORD_HAND.get());
-            spriteItem.setTag(itemStackIn.getTag());
-            handItem.setTag(itemStackIn.getTag());
+            CustomData customData = itemStackIn.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+            if (!customData.isEmpty()) {
+                spriteItem.set(DataComponents.CUSTOM_DATA, customData);
+                handItem.set(DataComponents.CUSTOM_DATA, customData);
+            }
             if (transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || transformType == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
                 Minecraft.getInstance().getItemRenderer().renderStatic(handItem, transformType, combinedLightIn, combinedOverlayIn, matrixStackIn, bufferIn, level, 0);
             } else {
@@ -218,16 +225,16 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             matrixStackIn.translate(0.5F, 1.6F, 0.5F);
             matrixStackIn.mulPose(Axis.XP.rotationDegrees(-180));
             TRANSMUTATION_TABLE_MODEL.resetToDefaultPose();
-            TRANSMUTATION_TABLE_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityCutoutNoCull(TRANSMUTATION_TABLE_TEXTURE)), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
-            TRANSMUTATION_TABLE_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityTranslucentEmissive(TRANSMUTATION_TABLE_GLOW_TEXTURE)), combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
+            TRANSMUTATION_TABLE_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityCutoutNoCull(TRANSMUTATION_TABLE_TEXTURE)), combinedLightIn, combinedOverlayIn, FastColor.ARGB32.color(255, 255, 255, 255));
+            TRANSMUTATION_TABLE_MODEL.renderToBuffer(matrixStackIn, bufferIn.getBuffer(RenderType.entityTranslucentEmissive(TRANSMUTATION_TABLE_GLOW_TEXTURE)), combinedLightIn, combinedOverlayIn, FastColor.ARGB32.color(255, 255, 255, 255));
             TRANSMUTATION_TABLE_OVERLAY_MODEL.resetToDefaultPose();
             VertexConsumer staticyOverlay = bufferIn.getBuffer(RenderType.eyes(TRANSMUTATION_TABLE_OVERLAY));
-            TRANSMUTATION_TABLE_OVERLAY_MODEL.renderToBuffer(matrixStackIn, staticyOverlay, combinedLightIn, combinedOverlayIn, 1.0F, 1.0F, 1.0F, 1.0F);
+            TRANSMUTATION_TABLE_OVERLAY_MODEL.renderToBuffer(matrixStackIn, staticyOverlay, combinedLightIn, combinedOverlayIn, FastColor.ARGB32.color(255, 255, 255, 255));
             matrixStackIn.popPose();
         }
         if (itemStackIn.getItem() == AMItemRegistry.SHATTERED_DIMENSIONAL_CARVER.get()) {
             matrixStackIn.translate(0.5F, 0.5f, 0.5f);
-            float f = tick + Minecraft.getInstance().getFrameTime();
+            float f = tick + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             List<ItemStack> shards = getDimensionalCarverShards();
             matrixStackIn.pushPose();
             if(transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND){
@@ -291,12 +298,13 @@ public class AMItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             int flags = 0;
             if (level != null) {
                 if (ItemTabIcon.hasCustomEntityDisplay(itemStackIn)) {
-                    flags = itemStackIn.getTag().getInt("DisplayMobFlags");
+                    CompoundTag tag = itemStackIn.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+                    flags = tag.getInt("DisplayMobFlags");
                     String index = ItemTabIcon.getCustomDisplayEntityString(itemStackIn);
-                    EntityType local = ItemTabIcon.getEntityType(itemStackIn.getTag());
+                    EntityType local = ItemTabIcon.getEntityType(tag);
                     scale = getScaleFor(local, mobIcons);
-                    if (itemStackIn.getTag().getFloat("DisplayMobScale") > 0) {
-                        scale = itemStackIn.getTag().getFloat("DisplayMobScale");
+                    if (tag.getFloat("DisplayMobScale") > 0) {
+                        scale = tag.getFloat("DisplayMobScale");
                     }
                     if (this.renderedEntites.get(index) == null && !blockedRenderEntities.contains(local)) {
                         try {

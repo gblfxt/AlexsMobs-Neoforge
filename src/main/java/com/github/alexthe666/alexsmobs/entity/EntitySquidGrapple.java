@@ -97,11 +97,11 @@ public class EntitySquidGrapple extends Entity {
 
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(OWNER_UUID, Optional.empty());
-        this.entityData.define(ATTACHED_FACE, Direction.DOWN);
-        this.entityData.define(ATTACHED_POS, Optional.empty());
-        this.entityData.define(WITHDRAWING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(OWNER_UUID, Optional.empty());
+        builder.define(ATTACHED_FACE, Direction.DOWN);
+        builder.define(ATTACHED_POS, Optional.empty());
+        builder.define(WITHDRAWING, false);
     }
 
     public Entity getOwner() {
@@ -264,21 +264,22 @@ public class EntitySquidGrapple extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
-        if (this.getOwnerId() != null) {
-            compound.putUUID("OwnerUUID", this.getOwnerId());
-        }
-    }
-
-    @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
         if (compound.hasUUID("OwnerUUID")) {
             this.setOwnerId(compound.getUUID("OwnerUUID"));
         }
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    protected void addAdditionalSaveData(CompoundTag compound) {
+        if (this.getOwnerId() != null) {
+            compound.putUUID("OwnerUUID", this.getOwnerId());
+        }
     }
+
+    // Removed in NeoForge 1.21.1 - entity spawning packets are handled automatically
+    // @Override
+    // public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    //     return (Packet<ClientGamePacketListener>) NetworkHooks.getEntitySpawningPacket(this);
+    // }
 
 }

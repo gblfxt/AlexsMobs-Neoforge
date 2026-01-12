@@ -3,6 +3,7 @@ package com.github.alexthe666.alexsmobs.tileentity;
 import com.github.alexthe666.alexsmobs.block.BlockEndPirateAnchor;
 import com.github.alexthe666.alexsmobs.block.BlockEndPirateAnchorWinch;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -135,7 +136,9 @@ public class TileEntityEndPirateAnchorWinch extends BlockEntity {
 
     @OnlyIn(Dist.CLIENT)
     public AABB getRenderBoundingBox() {
-        return INFINITE_EXTENT_AABB;
+        // Return a large bounding box for the winch and its chain
+        return new AABB(worldPosition.getX() - 10, level.getMinBuildHeight(), worldPosition.getZ() - 10,
+                        worldPosition.getX() + 10, worldPosition.getY() + 10, worldPosition.getZ() + 10);
     }
 
     public boolean checkAndBreakAnchor(BlockPos down) {
@@ -241,8 +244,8 @@ public class TileEntityEndPirateAnchorWinch extends BlockEntity {
 
 
     @Override
-    public void load(CompoundTag compound) {
-        super.load(compound);
+    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider provider) {
+        super.loadAdditional(compound, provider);
         this.pullingUp = compound.getBoolean("PullingUp");
         this.draggingAnchor = compound.getBoolean("DraggingAnchor");
         this.anchorEW = compound.getBoolean("EWAnchor");
@@ -251,8 +254,8 @@ public class TileEntityEndPirateAnchorWinch extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compound) {
-        super.saveAdditional(compound);
+    protected void saveAdditional(CompoundTag compound, HolderLookup.Provider provider) {
+        super.saveAdditional(compound, provider);
         compound.putBoolean("PullingUp", pullingUp);
         compound.putBoolean("DraggingAnchor", draggingAnchor);
         compound.putBoolean("EWAnchor", anchorEW);

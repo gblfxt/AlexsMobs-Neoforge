@@ -62,9 +62,9 @@ public class RenderBananaSlug extends MobRenderer<EntityBananaSlug, ModelBananaS
     }
 
     @Override
-    protected void setupRotations(EntityBananaSlug entityLiving, PoseStack matrixStackIn, float ageInTicks, float rotationYaw, float partialTicks) {
+    protected void setupRotations(EntityBananaSlug entityLiving, PoseStack matrixStackIn, float ageInTicks, float rotationYaw, float partialTicks, float scale) {
         if(entityLiving.isPassenger()){
-            super.setupRotations(entityLiving, matrixStackIn, ageInTicks, rotationYaw, partialTicks);
+            super.setupRotations(entityLiving, matrixStackIn, ageInTicks, rotationYaw, partialTicks, scale);
             return;
         }
         if (this.isShaking(entityLiving)) {

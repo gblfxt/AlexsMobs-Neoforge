@@ -5,19 +5,24 @@ import com.github.alexthe666.alexsmobs.entity.IHurtableMultipart;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.protocol.PacketFlow;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
+public class MessageHurtMultipart implements CustomPacketPayload {
 
-
-public class MessageHurtMultipart {
+    public static final CustomPacketPayload.Type<MessageHurtMultipart> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsMobs.MODID, "hurt_multipart"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, MessageHurtMultipart> STREAM_CODEC = StreamCodec.of(
+        (buf, message) -> write(message, buf),
+        MessageHurtMultipart::read
+    );
 
     public int part;
     public int parent;
@@ -41,15 +46,20 @@ public class MessageHurtMultipart {
     public MessageHurtMultipart() {
     }
 
-    public static MessageHurtMultipart read(FriendlyByteBuf buf) {
+    public static MessageHurtMultipart read(RegistryFriendlyByteBuf buf) {
         return new MessageHurtMultipart(buf.readInt(), buf.readInt(), buf.readFloat(), buf.readUtf());
     }
 
-    public static void write(MessageHurtMultipart message, FriendlyByteBuf buf) {
+    public static void write(MessageHurtMultipart message, RegistryFriendlyByteBuf buf) {
         buf.writeInt(message.part);
         buf.writeInt(message.parent);
         buf.writeFloat(message.damage);
         buf.writeUtf(message.damageType);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
     public static class Handler {
@@ -57,12 +67,8 @@ public class MessageHurtMultipart {
         }
 
         public static void handle(MessageHurtMultipart message, IPayloadContext context) {
-            
             context.enqueueWork(() -> {
-                Player player = (context.player() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
-                if (context.flow() == PacketFlow.CLIENTBOUND) {
-                    player = AlexsMobs.PROXY.getClientSidePlayer();
-                }
+                Player player = context.player();
 
                 if (player != null) {
                     if (player.level() != null) {
@@ -80,10 +86,8 @@ public class MessageHurtMultipart {
                                 if (part == null && parent != null && parent.isMultipartEntity()) {
                                     parent.hurt(source, message.damage);
                                 }
-
                             }
                         }
-
                     }
                 }
             });
